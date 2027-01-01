@@ -71,3 +71,12 @@
 - Linux x64에서 배포 EXE의 실제 기계어를 매핑하고 Win32 API를 모의 구현하여 임시 스크립트 저장, PowerShell 실행 문자열, 환경 변수, 정리 및 종료 코드 검증 통과. Windows 로더 자체를 시험한 것은 아니다.
 - HWPX 7,838개 문단/2,654개 목차의 캐시 제거 전후 서식 지문 및 변경 탐지 회귀 검사 통과. 편집 로직은 v1.2.2 그대로 유지.
 - v1.2.3 RSA 배포 서명 및 SHA-256 검증 통과. 실제 Windows 실행, 한글/Claude 연동, 자동 업데이트 교체는 재시험 필요.
+
+
+## v1.2.4 창 표시 회귀 수정
+
+- 실제 Windows 시험 [PR #1](https://github.com/sminll/manuscript-editor-updates/pull/1): v1.2.3 실행 거부 해소, 창 표시 실패. 원고 엔진의 HWPX 구조 및 한글 2022 재저장 검증은 통과. 실제 Claude Code 자동 편집은 미검증.
+- 원인 후보 두 개를 수정: 실행기 STARTUPINFO.dwFlags=0, PowerShell `-WindowStyle Hidden` 제거. CREATE_NO_WINDOW는 유지한다. UI의 정상 창 상태와 작업 표시줄 표시를 지정했다.
+- 시작 로그의 단계 및 PID/WinForms visible/handle 추가, 중복 실행의 상태 덮어쓰기 방지, 중단된 mutex 회복 처리 추가.
+- 새로운 mock Win32 API 회귀 검사: 기존 1.2.3 실제 기계어는 `dwFlags==0` 검사에서 실패, 1.2.4는 플래그와 명령행·콘솔 억제·내장 스크립트·종료 검사 통과. 실제 Windows 화면을 시험한 것은 아니다.
+- PE 구조·체크섬·IAT·재배치·내장 스크립트 검증, RSA 배포 서명, 기존 HWPX의 7,838개 문단/2,654개 목차 서식 회귀 검사 통과. 실제 Windows에서 창 표시 및 Claude Code 연동을 재시험한다.
