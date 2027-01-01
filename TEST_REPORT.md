@@ -88,3 +88,13 @@
 - PR #2의 수정 소스 Git blob `34452dc8a8bcccab22a8f2767726eb6655db9308`와 원본 빌드 소스에 같은 수정 3줄을 적용한 결과가 바이트 단위로 일치했다. 이후 버전 번호만 변경했다.
 - [Windows CI run 53100998282](https://github.com/sminll/manuscript-editor-updates/actions/runs/53100998282)의 로그 확인: 기존 JSON 갱신, 결과 파일 교체 및 이전 결과 이력 보존, HWPX 덮어쓰기 3건 통과. PowerShell 소스의 창 표시 연속 2회 통과. EXE 전체 Windows 시험과는 구분한다.
 - v1.2.5 PE 구조, 정확한 내장 스크립트, 모의 Win32 실행기, RSA 서명 및 SHA-256, 기존 7,838개 문단/2,654개 목차 서식 회귀 검사 통과. [v1.2.5 실제 서명 EXE Windows CI run 53101568798](https://github.com/sminll/manuscript-editor-updates/actions/runs/53101568798) 로그에서 SHA-256/RSA 서명, 기존 JSON·결과·HWPX 덮어쓰기 3건, 실제 EXE의 WinForms 창 가시성 및 정상 종료와 상태 저장 두 차례 모두 PASS임을 확인했다. 별도 verify-v1.2.5-exe 브랜치에서 PR #2의 원래 Windows 테스트에 실제 EXE 시험을 추가했다. 아버지 노트북에서의 한글/Claude/업데이트 연동 시험은 별도 확인이 필요하다.
+
+
+## v1.2.6 한글 접근 확인 창 대기로 인한 자동 편집 중단 수정 (PR #3)
+
+- PR #3의 원본 src/app.ps1 Git blob `160d1c912553e58e9f8b2442f7b43ead4fc75c4e`와 로컬 빌드 원본이 바이트 단위로 일치하는 것을 확인했다. 버전 번호만 1.2.6으로 변경했다. PR #3만 병합했다.
+- HWPX 입력·출력에서 기본적으로 한글을 호출하지 않는다. 원본 줄 배치와 편집 텍스트를 이용한 쪽수 추정, 문단별 서식/개체 참조 ID 재매핑 및 직접 권별 통합을 구현했다. 통합 서식 및 내용 불일치는 공개 전에 거부된다. 기존 프로젝트의 한글 사용 옵션 기본값도 꺼져 있다. 한글 보안 기능을 끄거나 강제 승인하지 않는다.
+- [PR #3 Windows CI](https://github.com/sminll/manuscript-editor-updates/actions/runs/53104672496)에서 기존 파일 덮어쓰기 3건, 한글 없는 자동 편집/통합, 원본 불변, 잘못된 통합 거부, 창 두 번 표시를 통과했다.
+- [v1.2.6 실제 EXE Windows CI](https://github.com/sminll/manuscript-editor-updates/actions/runs/53105429137) 로그 확인: 기존 파일 덮어쓰기 3건, 한글 미사용 기본값, 합성 HWPX 두 장(각 6쪽에서 약 4쪽)의 편집 및 통합, 모든 문단/그림 및 편집 본문 검증, 원본 불변, 잘못된 통합 거부, 배포 EXE의 SHA-256/RSA 확인, 실제 WinForms 창 표시 및 정상 종료/상태 저장 연속 2회 모두 PASS. Claude는 모의 응답이며 Hwp-New가 호출되면 실패하게 만든 시험이다.
+- 로컬 검사: 114,688바이트 x64 PE, 정확한 내장 스크립트, Win32 모의 실행기, RSA 업데이트 서명 검증 통과. 두 비공개 실제 원고의 7,838개 문단, 2,654개 보호 목차/목록(가운데 점 1,381개), 22개 앞뒤 공백 문단과 9종 서식 변경 탐지 회귀 검사(Python 미러) 통과.
+- 한계: HWP는 한글을 사용해야 한다. 별도 실제 연동 테스트도 한글을 호출할 수 있다. HWPX 기본 방식의 쪽수는 추정치이며 편집 후 한글 조판과 다를 수 있다. 실제 원고 전체의 Claude 실계정 축약, 모든 페이지 시각 검수, HWP 변환, 아버지 노트북에서 실제 업데이트 교체는 미검증이다. Windows Authenticode 서명은 없으며 RSA 업데이트 서명과 구분한다.
