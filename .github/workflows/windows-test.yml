@@ -8,12 +8,23 @@ permissions:
 jobs:
   test:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Parse PowerShell source
+        shell: powershell
+        run: |
+          $tokens=$null; $errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'src/app.ps1'),[ref]$tokens,[ref]$errors)
+          if($errors.Count){$errors | Format-List; throw 'PS parse errors'}
+          Get-ChildItem tests/*.ps1 | ForEach-Object { $tokens=$null; $errors=$null; $null=[System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors); if($errors.Count){$errors | Format-List; throw ('PS test parse errors: '+$_.Name)} }
       - name: Overwrite existing files
         shell: powershell
         run: ./tests/overwrite.ps1
+      - name: Optimize and resume interrupted responses
+        if: always()
+        shell: powershell
+        run: ./tests/optimization.ps1
       - name: Edit and merge a book without Hancom Office
         if: always()
         shell: powershell

@@ -18,11 +18,13 @@ $stub = Join-Path $dir 'stub.ps1'
 $in = (New-Object IO.StreamReader([Console]::OpenStandardInput(), [Text.Encoding]::UTF8)).ReadToEnd()
 $mark = $in.IndexOf('입력 JSON:')
 if ($mark -ge 0) {
-    $items = @(ConvertFrom-Json $in.Substring($mark + 8).Trim() | ForEach-Object { $_ } | ForEach-Object { @{ id = $_.id; text = $_.text.Replace(' 이 설명은 앞의 내용을 그대로 반복한다.', '') } })
+    $payload = ConvertFrom-Json $in.Substring($mark + 8).Trim()
+    $items = @($payload.items | ForEach-Object { @{ id = $_.id; text = $_.text.Replace(' 이 설명은 앞의 내용을 그대로 반복한다.', '') } })
     $answer = ConvertTo-Json @{ items = $items } -Depth 6 -Compress
+} elseif ($in.Contains('"profile"')) { $answer = '{"profile":"기술서 평서형, 원리와 수치, 조건 및 용어 보존"}'
 } elseif ($in.Contains('"passed"')) { $answer = '{"passed":true,"failedIds":[],"issues":[]}' }
 else { $answer = '{"issues":[]}' }
-$bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json @{ is_error = $false; result = $answer } -Compress))
+$bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json @{ is_error = $false; result = $answer; usage = @{input_tokens=123; output_tokens=45; cache_read_input_tokens=7; cache_creation_input_tokens=2} } -Compress))
 $out = [Console]::OpenStandardOutput(); $out.Write($bytes, 0, $bytes.Length); $out.Flush()
 '@, (New-Object Text.UTF8Encoding($true)))
 $shell = (Get-Process -Id $PID).Path
@@ -75,6 +77,8 @@ try {
     Write-Host "state: $($state.status) / $($state.detail)"
     if ($state.report) { Write-Host ([IO.File]::ReadAllText($state.report)) }
     Assert ($state.filesDone -eq 2) 'both chapters finished'
+    $u=Usage-Summary $state.run;Assert ($u.calls -gt 0 -and $u.calls -eq $u.measured -and $u.inputTokens -eq 123*$u.calls -and $u.cacheRead -eq 7*$u.calls) 'usage recorded with actual supplied fields'
+    $before=$u.calls;Run-StructuredWorker $project $false;$state=Read-Json (State-File $project);$u=Usage-Summary $state.run;Assert ($u.calls -eq $before -and $state.reused -gt 0 -and $state.filesDone -eq 2) 'completed chapters resumed with no additional Claude calls'
     foreach ($r in @($state.fileResults)) { Assert ($r.pages -gt 0 -and $r.outPages -gt 0 -and $r.outPages -lt $r.pages) "$($r.name): $($r.pages) pages -> about $($r.outPages)" }
     $out = @(Get-ChildItem -LiteralPath $settings.output -Recurse -Filter '*.hwpx' -File)
     Assert ($out.Count -eq 3) 'two chapters and one merged volume were saved'
@@ -87,6 +91,25 @@ try {
     $chapters = @($out | Where-Object { $_.Name -notlike '*최종통합본*' } | Sort-Object Name | ForEach-Object { $_.FullName })
     $caught = $false; try { Hx-RequireMergedFormat @($chapters[1], $chapters[0]) (@($out | Where-Object { $_.Name -like '*최종통합본*' })[0].FullName) } catch { $caught = $true }
     Assert $caught 'a wrong merge is rejected'
+    # An actual legacy-format project key, chunk file and batch layout seeded before first v1.3.0 start.
+    $legacyProject=Join-Path $dir 'legacy_project';[IO.Directory]::CreateDirectory($legacyProject)|Out-Null
+    $legacySettings=Default-Settings;$legacySettings.title='Legacy interrupted';$legacySettings.output=Join-Path $dir 'legacy_results';$legacySettings.targetMode='percent';$legacySettings.reduction=30
+    $legacyDoc=[pscustomobject]@{id='legacy1234567890';settings=$legacySettings;files=$files;created=''}
+    Save-Json (Project-File $legacyProject) $legacyDoc
+    $legacyRead=Read-Json (Project-File $legacyProject)
+    $legacyKey=(Hash-Text ('hx-v1.2.2|'+(ConvertTo-Json -InputObject $legacyRead -Depth 30 -Compress))).Substring(0,20)
+    $legacyRun=Join-Path (Join-Path $legacyProject 'runs') $legacyKey
+    $legacyDir=Join-Path $legacyRun $files[0].id;[IO.Directory]::CreateDirectory($legacyDir)|Out-Null
+    $legacyScan=Hx-Scan $files[0].path;$legacyBatches=@(Hx-Batches $legacyScan.rows $legacySettings.chunkSize);$first=@($legacyBatches[0].rows)
+    $resumeItems=@($first|ForEach-Object {[pscustomobject]@{id=$_.id;text=$_.text.Replace(' 이 설명은 앞의 내용을 그대로 반복한다.','')}})
+    Save-Json (Join-Path $legacyDir 'chunks.json') @('legacy')
+    $legacyCP=Join-Path $legacyDir 'chunk_0000.json'
+    Save-Json $legacyCP ([pscustomobject]@{items=$resumeItems;fallback=$false;issues=@();chars=100})
+    $legacyHash=(Get-FileHash -LiteralPath $legacyCP -Algorithm SHA256).Hash
+    Run-StructuredWorker $legacyProject $false
+    $legacyState=Read-Json (State-File $legacyProject)
+    Assert ($legacyState.run -eq $legacyRun -and $legacyState.filesDone -eq 2 -and $legacyState.reused -ge 1 -and (Get-FileHash -LiteralPath $legacyCP -Algorithm SHA256).Hash -eq $legacyHash) 'v1.2.6 interrupted project reuses exact original checkpoint'
+
 } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
 Write-Host 'All tests passed'
 exit 0
