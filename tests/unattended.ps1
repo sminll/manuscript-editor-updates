@@ -19,7 +19,7 @@ $in = (New-Object IO.StreamReader([Console]::OpenStandardInput(), [Text.Encoding
 $mark = $in.IndexOf('입력 JSON:')
 if ($mark -ge 0) {
     $payload = ConvertFrom-Json $in.Substring($mark + 8).Trim()
-    $items = @($payload.items | ForEach-Object { @{ id = $_.id; text = $_.text.Replace(' 이 설명은 앞의 내용을 그대로 반복한다.', '') } })
+    $items = @($payload.p | ForEach-Object { @{ id = [string]$_[0]; text = ([string]$_[3]).Replace(' 이 설명은 앞의 내용을 그대로 반복한다.', '') } })
     $answer = ConvertTo-Json @{ items = $items } -Depth 6 -Compress
 } elseif ($in.Contains('"profile"')) { $answer = '{"profile":"기술서 평서형, 원리와 수치, 조건 및 용어 보존"}'
 } elseif ($in.Contains('"passed"')) { $answer = '{"passed":true,"failedIds":[],"issues":[]}' }

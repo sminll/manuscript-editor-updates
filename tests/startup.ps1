@@ -1,4 +1,4 @@
-# CI only: exercise the signed release executable twice, not just its source.
+﻿# CI only: exercise the signed release executable twice, not just its source.
 $ErrorActionPreference='Stop'
 if($env:CI -ne 'true'){throw 'CI only; do not run on a manuscript PC.'}
 $repo=Split-Path $PSScriptRoot -Parent
@@ -8,7 +8,7 @@ $cut=$body.IndexOf('if($Mode -eq ''Worker'')')
 if($cut -le 0){throw 'Unexpected source layout'}
 . ([ScriptBlock]::Create($body.Substring(0,$cut)))
 $manifest=Get-Content -LiteralPath (Join-Path $repo 'release.json') -Raw | ConvertFrom-Json
-if($manifest.version -ne '1.3.0'){throw 'Wrong release version'}
+if($manifest.version -ne '1.4.0'){throw 'Wrong release version'}
 # Verify with the public key in the actual source.
 # The source prefix has the same key; Verify-Manifest is declared later in app.ps1.
 $rsa=New-Object Security.Cryptography.RSACryptoServiceProvider
@@ -44,7 +44,7 @@ foreach($run in 1,2){
      Start-Sleep -Seconds 1
      if($p.HasExited){throw "run $run launcher exited early: $($p.ExitCode)"}
      try{$st=Read-Json $status}catch{$st=$null}
-     if($st -and $st.version -eq '1.3.0' -and [DateTime]::Parse($st.updated) -ge $start.AddSeconds(-1)){
+     if($st -and $st.version -eq '1.4.0' -and [DateTime]::Parse($st.updated) -ge $start.AddSeconds(-1)){
        if($st.stage -eq 'failed'){throw ('start failure: '+(Get-Content -LiteralPath $log -Raw))}
        if($st.stage -eq 'window_opened' -and $st.pid -gt 0){
          $child=Get-Process -Id $st.pid -ErrorAction Stop
