@@ -2,22 +2,30 @@
 
 Windows용 반도체·공학 전문서적 원고 자동 편집 도구입니다. HWP/HWPX 문서를 여러 개 등록하면 Claude Code를 이용해 문체를 유지하며 축약·교정하고, 검토 후 편집된 문서를 **HWPX(기본), HWP 또는 두 형식**으로 저장하도록 설계했습니다.
 
-**현재 배포 버전: v1.2.4 (Windows 편집기 창 표시 수정)**
+**현재 배포 버전: v1.2.5 (기존 파일 덮어쓰기 오류 수정)**
 
-- [최신 EXE 직접 다운로드](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/main/ManuscriptEditor-1.2.4.exe)
-- [EXE 실행 불가 시 진단용 ZIP](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/main/ManuscriptEditor-1.2.4-diagnostic.zip)
-- v1.2.4 EXE: **102,400바이트**, SHA-256: `77a7cb08b1c9408fdcda41434d52776ce2c1ead7d104184a214903962a176ca8`
+- [최신 EXE 직접 다운로드](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/main/ManuscriptEditor-1.2.5.exe)
+- [EXE 실행 불가 시 진단용 ZIP](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/main/ManuscriptEditor-1.2.5-diagnostic.zip)
+- v1.2.5 EXE: **102,400바이트**, SHA-256: `c042faf545a7e2bd19b4ed7fcca78bce87081a63e063590e926085eef3ce43d2`
 - [현재 업데이트 정보](https://github.com/sminll/manuscript-editor-updates/blob/main/release.json)
 
 > **아버지 노트북 첫 시험:** [9번의 Claude용 자동 시험 절차](#9-아버지-노트북에서-claude가-직접-실제-테스트하는-방법)를 이용하세요.
 
 > 아직 실제 Windows·한컴오피스·Claude 계정에서 전체 편집과 자동 업데이트의 통합 시험은 완료되지 않았습니다. 처음에는 실제 연동 테스트와 작은 원고의 편집을 통해 확인해 주세요. 이 도구의 AI 검토는 출판 전 저자 검수를 대신하지 않습니다.
 
+## v1.2.5 기존 파일 덮어쓰기 오류 수정
+
+[PR #2](https://github.com/sminll/manuscript-editor-updates/pull/2)에서 Windows PowerShell 5.1이 `[IO.File]::Replace`의 백업 경로 문자열 인자 `$null`을 빈 문자열로 바꾸어 설정 파일을 재저장할 때 '경로의 형식이 잘못되었습니다' 오류로 종료되는 원인을 확인했다. 원본 빌드 소스의 **동일한 세 줄**(설정/상태 JSON 저장, 결과 파일 교체, HWPX 저장)에 `[NullString]::Value`를 반영했다. PR 소스와 바이트 단위 일치 확인 후 버전만 1.2.5로 올렸다. 백업 경로가 실제 존재하는 자동 업데이트 교체 코드는 그대로 유지했다.
+
+[PR #2 Windows PowerShell 5.1 CI](https://github.com/sminll/manuscript-editor-updates/actions/runs/53100998282)에서 기존 설정/결과/HWPX 덮어쓰기 3건과 직접 실행한 편집기 창 표시 2회가 성공했다. 새 EXE의 내장 스크립트·PE·RSA 서명·해시 및 모의 실행기 테스트도 통과했다. 추가로 [v1.2.5 실제 서명 EXE Windows CI](https://github.com/sminll/manuscript-editor-updates/actions/runs/53101568798)에서 동일한 배포 바이너리의 SHA-256/RSA 확인, 기존 설정·결과·HWPX 덮어쓰기 세 건, 창 표시→정상 종료/상태 저장→재실행→정상 종료 두 번 모두 통과했다. 아버지 노트북에서의 한글·Claude Code 연동 및 전체 자동 편집·자동 업데이트 교체는 별도 시험이다.
+
+**1.2.3/1.2.4 사용자는 업데이트 직전에 같은 설정 저장 오류가 발생할 수 있으므로 반드시 위 v1.2.5 EXE를 직접 다운로드한다.** 기존 원고, 설정, 프로젝트는 삭제하지 말고 편집기만 종료 후 새 EXE를 실행한다. 기존 설정을 유지한 상태에서 실행 → 정상 종료 → 재실행을 확인한다.
+
 ## v1.2.4 Windows 창 표시 수정
 
 [아버지 노트북의 시험 결과(PR #1)](https://github.com/sminll/manuscript-editor-updates/pull/1)에서 v1.2.3은 Windows 실행 거부 오류가 해소되었으나 편집기 창이 보이지 않았다. 실행기에서 `STARTF_USESHOWWINDOW/SW_HIDE`와 `-WindowStyle Hidden` 두 설정을 제거했다. 콘솔 창만 `CREATE_NO_WINDOW`로 숨긴다. 시작 상태 파일에는 이제 버전, PID, 단계, WinForms 가시성 및 창 핸들을 기록하며, 중복 실행은 기존 앱의 상태 파일을 덮어쓰지 않는다. 편집 엔진은 변경하지 않았다.
 
-**v1.2.3이 아직 숨겨진 상태로 실행 중이라면 다른 작업과 문서를 저장한 후 Windows를 한 번 다시 시작한다.** 기존 백그라운드 편집 작업이 없다는 것을 확인하고 위의 v1.2.4 EXE를 직접 다운로드해 실행한다. 모든 PowerShell 프로세스를 강제 종료하거나 원고/설정/프로젝트를 삭제하지 않는다. 앱 창이 실제 화면에 표시되고 `%LOCALAPPDATA%\AI원고편집기\startup_status.json`에서 version=1.2.4, stage=window_opened, visible=true를 확인한다. UI가 표시되지 않으면 상태 파일과 시작 오류 로그를 기록해 개발자에게 알려준다.
+**v1.2.3이 아직 숨겨진 상태로 실행 중이라면 다른 작업과 문서를 저장한 후 Windows를 한 번 다시 시작한다.** 기존 백그라운드 편집 작업이 없다는 것을 확인하고 위의 v1.2.5 EXE를 직접 다운로드해 실행한다. 모든 PowerShell 프로세스를 강제 종료하거나 원고/설정/프로젝트를 삭제하지 않는다. 앱 창이 실제 화면에 표시되고 `%LOCALAPPDATA%\AI원고편집기\startup_status.json`에서 version=1.2.5, stage=window_opened, visible=true를 확인한다. UI가 표시되지 않으면 상태 파일과 시작 오류 로그를 기록해 개발자에게 알려준다.
 
 모의 Win32 API 회귀 검사에서 이전 실행기는 실패하고 수정본은 통과했다. 실제 Windows 창 표시와 이후 연동은 재시험이 필요하다. PR #1의 기존 시험에서 HWPX 두 개의 한글 열기/저장 및 구조 보존은 통과했으나, 자동 축약·Claude Code 연동·전체 편집·재개·업데이트·HWP 저장은 미검증이다.
 
@@ -25,7 +33,7 @@ Windows용 반도체·공학 전문서적 원고 자동 편집 도구입니다. 
 
 v1.2.2에서 Windows의 '현재 이 PC에서는 이 앱을 실행할 수 없습니다' 오류가 보고되었습니다. 기존 수동 PE 헤더 생성 대신 GNU PE 링커가 정상 DOS 헤더/구획/재배치 정보를 생성하도록 실행기를 재빌드했습니다. x64 Windows용입니다. 시작 오류는 `%LOCALAPPDATA%\AI원고편집기\startup_error.log`, 실행 단계는 `startup_status.json`에 기록됩니다. PE 구조·15개 Win32 import·체크섬·내장 스크립트, 실제 실행기 기계어의 모의 Win32 API 동작을 검사했습니다. 후속 PR #1에서 실제 Windows 실행 거부가 해소된 것으로 확인되었지만 창 표시 오류가 발견되었습니다. 편집 엔진의 서식 보존 로직은 유지했습니다.
 
-이전 EXE가 시작되지 않으면 자동 업데이트도 작동하지 않으므로, 위 v1.2.4 직접 다운로드 링크로 새 파일을 받아 실행합니다. 링크를 다른 이름으로 웹페이지 저장하지 말고 실제 바이너리를 받습니다. 파일 속성의 크기와 SHA-256을 대조하세요.
+이전 EXE가 시작되지 않으면 자동 업데이트도 작동하지 않으므로, 위 v1.2.5 직접 다운로드 링크로 새 파일을 받아 실행합니다. 링크를 다른 이름으로 웹페이지 저장하지 말고 실제 바이너리를 받습니다. 파일 속성의 크기와 SHA-256을 대조하세요.
 
 ## v1.2.2 실제 원고 서식 재검증
 
@@ -155,7 +163,7 @@ AI 원고 편집 결과/
 
 ## 7. 자동 업데이트 (별도 설정 불필요)
 
-v1.2.4는 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있습니다. 아래 주소의 공개 업데이트 정보와 실행 파일을 읽는 방식입니다.
+v1.2.5는 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있습니다. 아래 주소의 공개 업데이트 정보와 실행 파일을 읽는 방식입니다.
 
 - [업데이트 매니페스트](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/HEAD/release.json)
 - [배포 저장소](https://github.com/sminll/manuscript-editor-updates)
@@ -165,7 +173,7 @@ v1.2.4는 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있�
 3. 앱은 시작 후 및 실행 중 약 10분 간격으로 새 버전을 확인합니다. 작업 중에는 업데이트를 보류합니다.
 4. 새 버전의 RSA 서명 및 SHA-256 해시를 검사한 뒤 파일 교체와 재실행을 진행하도록 구현되어 있습니다.
 
-자동 업데이트는 새 버전이 공개 게시되었을 때만 작동합니다. v1.0.0(공유 폴더 방식)에서 전환하는 사용자는 **최신 v1.2.4를 한 번 직접 다운로드**해야 합니다. 이후에는 별도 GitHub 로그인이나 OneDrive 공유 폴더가 필요하지 않습니다.
+자동 업데이트는 새 버전이 공개 게시되었을 때만 작동합니다. v1.0.0(공유 폴더 방식)에서 전환하는 사용자는 **최신 v1.2.5를 한 번 직접 다운로드**해야 합니다. 이후에는 별도 GitHub 로그인이나 OneDrive 공유 폴더가 필요하지 않습니다.
 
 이 저장소에는 배포 실행 파일, 업데이트 정보 및 사용 안내·검증 문서만 게시합니다. 원고, 편집본, Claude 로그인 정보, 관리자의 개인 서명 키를 절대로 업로드하지 않습니다.
 
@@ -173,8 +181,9 @@ v1.2.4는 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있�
 
 | 증상 | 확인할 사항 |
 | --- | --- |
-| 현재 이 PC에서는 이 앱을 실행할 수 없습니다 | v1.2.4 직접 다운로드, 파일 크기 102,400바이트/위 SHA-256 대조, x64 Windows 확인. 아직 실패하면 진단용 ZIP 사용 | 
-| 창이 보이지 않거나 이미 실행 중이라고 표시됨 | 이전 1.2.3 숨김 창을 종료하기 위해 다른 작업 저장 후 Windows 재시작, 1.2.4 직접 실행. startup_status.json의 version, stage, pid, visible을 확인 | 
+| 현재 이 PC에서는 이 앱을 실행할 수 없습니다 | v1.2.5 직접 다운로드, 파일 크기 102,400바이트/위 SHA-256 대조, x64 Windows 확인. 아직 실패하면 진단용 ZIP 사용 | 
+| 창이 보이지 않거나 이미 실행 중이라고 표시됨 | 이전 1.2.3 숨김 창을 종료하기 위해 다른 작업 저장 후 Windows 재시작, 1.2.5 직접 실행. startup_status.json의 version, stage, pid, visible을 확인 | 
+| 경로의 형식이 잘못되었습니다 / 재실행 시 종료 | 1.2.5 직접 다운로드 후 기존 설정과 프로젝트를 그대로 유지한 상태에서 실행 및 재실행. 오류가 남으면 로그 확인 | 
 | EXE가 실행되지 않음 | Windows 64비트, 프로그램 파일의 출처 및 PowerShell 실행 가능 여부를 확인. `%LOCALAPPDATA%\AI원고편집기\startup_error.log` 및 `startup_status.json` 확인 |
 | Claude Code가 발견되지 않음 | 공식 설치 여부 확인, 설치 후 프로그램 재실행 또는 Claude 실행 파일 선택 |
 | Claude 응답 실패 | 로그인이 완료되었는지, 계정의 사용량 한도와 인터넷 연결을 확인 |
@@ -212,7 +221,7 @@ EXE가 여전히 시작되지 않는 경우 진단용 ZIP을 별도 폴더에 �
 
 ### 9-3. 실제 원고 두 파일 자동 샘플 시험 (Claude Code용)
 
-이 절차는 v1.2.4 EXE가 로컬에 저장한 **기존 편집 엔진**을 이용한다. 별도 개발 환경이나 새 EXE 설치는 필요하지 않다. 아래 코드는 실제 Windows에서 실행 여부를 검증할 첫 시험 절차이며 다른 버전에서는 함수/형식 호환을 확인해야 한다.
+이 절차는 v1.2.5 EXE가 로컬에 저장한 **기존 편집 엔진**을 이용한다. 별도 개발 환경이나 새 EXE 설치는 필요하지 않다. 아래 코드는 실제 Windows에서 실행 여부를 검증할 첫 시험 절차이며 다른 버전에서는 함수/형식 호환을 확인해야 한다.
 
 EXE를 한 번 실행하고 합성 연동 시험 및 원고 전송 동의를 완료한 상태에서, 기존 편집 작업이 없는지 확인한다. Windows PowerShell 5.1(STA)의 실행 권한 및 정책이 허용되는 경우에만 신뢰하는 로컬 런타임을 사용한다. 실행을 제한하는 보안 정책을 우회하지 않는다. 불가능하면 9-2의 앱 테스트 프로젝트를 사용한다.
 
@@ -235,16 +244,16 @@ if (@($sources | ForEach-Object { (Get-Item -LiteralPath $_).FullName } |
     Sort-Object -Unique).Count -ne 2) { throw '서로 다른 두 파일이 필요합니다.' }
 
 $root = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AI원고편집기'
-$runtime = Join-Path $root 'runtime_1.2.4.ps1'
+$runtime = Join-Path $root 'runtime_1.2.5.ps1'
 if (!(Test-Path -LiteralPath $runtime -PathType Leaf)) {
-    throw 'v1.2.4 EXE를 먼저 실행하거나 현재 버전을 확인하세요.'
+    throw 'v1.2.5 EXE를 먼저 실행하거나 현재 버전을 확인하세요.'
 }
 # 설치된 엔진의 함수 부분만 로드하고 GUI는 시작하지 않는다.
 $body = [IO.File]::ReadAllText($runtime)
 $cut = $body.IndexOf('if($Mode -eq ''Worker'')')
 if ($cut -le 0) { throw '런타임 형식이 다릅니다. 중단하세요.' }
 . ([ScriptBlock]::Create($body.Substring(0, $cut)))
-if ($script:Version -ne '1.2.4') { throw '버전 불일치' }
+if ($script:Version -ne '1.2.5') { throw '버전 불일치' }
 $app = App-Config
 if (!$app.consent) { throw '저자가 앱에서 원고 전송 동의 및 저장을 해야 합니다.' }
 $null = Resolve-Claude $app

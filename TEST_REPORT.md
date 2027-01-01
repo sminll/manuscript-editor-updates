@@ -80,3 +80,11 @@
 - 시작 로그의 단계 및 PID/WinForms visible/handle 추가, 중복 실행의 상태 덮어쓰기 방지, 중단된 mutex 회복 처리 추가.
 - 새로운 mock Win32 API 회귀 검사: 기존 1.2.3 실제 기계어는 `dwFlags==0` 검사에서 실패, 1.2.4는 플래그와 명령행·콘솔 억제·내장 스크립트·종료 검사 통과. 실제 Windows 화면을 시험한 것은 아니다.
 - PE 구조·체크섬·IAT·재배치·내장 스크립트 검증, RSA 배포 서명, 기존 HWPX의 7,838개 문단/2,654개 목차 서식 회귀 검사 통과. 실제 Windows에서 창 표시 및 Claude Code 연동을 재시험한다.
+
+
+## v1.2.5 기존 파일 덮어쓰기 오류 수정(PR #2)
+
+- Windows PowerShell 5.1의 File.Replace 백업 경로 `$null`이 빈 문자열로 변환되는 오류를 수정. Save-Text, Save-Result, Hx-Write의 세 호출에만 `[NullString]::Value`를 적용하고 실제 백업 파일 경로를 지정하는 업데이트 호출은 유지했다.
+- PR #2의 수정 소스 Git blob `34452dc8a8bcccab22a8f2767726eb6655db9308`와 원본 빌드 소스에 같은 수정 3줄을 적용한 결과가 바이트 단위로 일치했다. 이후 버전 번호만 변경했다.
+- [Windows CI run 53100998282](https://github.com/sminll/manuscript-editor-updates/actions/runs/53100998282)의 로그 확인: 기존 JSON 갱신, 결과 파일 교체 및 이전 결과 이력 보존, HWPX 덮어쓰기 3건 통과. PowerShell 소스의 창 표시 연속 2회 통과. EXE 전체 Windows 시험과는 구분한다.
+- v1.2.5 PE 구조, 정확한 내장 스크립트, 모의 Win32 실행기, RSA 서명 및 SHA-256, 기존 7,838개 문단/2,654개 목차 서식 회귀 검사 통과. [v1.2.5 실제 서명 EXE Windows CI run 53101568798](https://github.com/sminll/manuscript-editor-updates/actions/runs/53101568798) 로그에서 SHA-256/RSA 서명, 기존 JSON·결과·HWPX 덮어쓰기 3건, 실제 EXE의 WinForms 창 가시성 및 정상 종료와 상태 저장 두 차례 모두 PASS임을 확인했다. 별도 verify-v1.2.5-exe 브랜치에서 PR #2의 원래 Windows 테스트에 실제 EXE 시험을 추가했다. 아버지 노트북에서의 한글/Claude/업데이트 연동 시험은 별도 확인이 필요하다.
