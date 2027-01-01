@@ -43,7 +43,7 @@ function New-Chapter([string]$path, [int]$number, [int]$size, [string]$font) {
     $paras = "<hp:p paraPrIDRef=`"0`" styleIDRef=`"0`"><hp:run charPrIDRef=`"1`"><hp:secPr outlineShapeIDRef=`"0`"><hp:pagePr width=`"59528`" height=`"84186`"><hp:margin header=`"4252`" footer=`"4252`" left=`"8504`" right=`"8504`" top=`"5668`" bottom=`"4252`"/></hp:pagePr></hp:secPr><hp:t>제${number}장 시험</hp:t></hp:run>$(& $line 1)</hp:p>"
     for ($i = 1; $i -le 60; $i++) {
         $paras += "<hp:p paraPrIDRef=`"0`" styleIDRef=`"0`"><hp:run charPrIDRef=`"1`"><hp:t>$number.$i 항목</hp:t></hp:run>$(& $line 1)</hp:p>"
-        $paras += "<hp:p paraPrIDRef=`"1`" styleIDRef=`"0`"><hp:run charPrIDRef=`"0`"><hp:t>제어 구역의 정격 차압은 $(100 + $i) Pa이며 운전 중에는 이 값을 계속 유지해야 한다. 이 설명은 앞의 내용을 그대로 반복한다.</hp:t></hp:run>$(& $line 2)</hp:p>"
+        $paras += "<hp:p paraPrIDRef=`"1`" styleIDRef=`"0`"><hp:run charPrIDRef=`"0`"><hp:t>제어 구역의 정격 차압은 $(100 + $i) Pa이며 이 값을 계속 유지해야 한다. 이 설명은 앞의 내용을 그대로 반복한다.</hp:t></hp:run>$(& $line 2)</hp:p>"
     }
     $paras += "<hp:p paraPrIDRef=`"0`" styleIDRef=`"0`"><hp:run charPrIDRef=`"0`"><hp:pic><hp:img binaryItemIDRef=`"image1`"/></hp:pic><hp:t/></hp:run>$(& $line 1)</hp:p>"
     $fonts = (@('HANGUL', 'LATIN', 'HANJA', 'JAPANESE', 'OTHER', 'SYMBOL', 'USER') | ForEach-Object { "<hh:fontface lang=`"$_`" fontCnt=`"1`"><hh:font id=`"0`" face=`"$font`"/></hh:fontface>" }) -join ''
