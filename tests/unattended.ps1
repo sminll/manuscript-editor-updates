@@ -91,6 +91,25 @@ try {
     $chapters = @($out | Where-Object { $_.Name -notlike '*최종통합본*' } | Sort-Object Name | ForEach-Object { $_.FullName })
     $caught = $false; try { Hx-RequireMergedFormat @($chapters[1], $chapters[0]) (@($out | Where-Object { $_.Name -like '*최종통합본*' })[0].FullName) } catch { $caught = $true }
     Assert $caught 'a wrong merge is rejected'
+    # An actual legacy-format project key, chunk file and batch layout seeded before first v1.3.0 start.
+    $legacyProject=Join-Path $dir 'legacy_project';[IO.Directory]::CreateDirectory($legacyProject)|Out-Null
+    $legacySettings=Default-Settings;$legacySettings.title='Legacy interrupted';$legacySettings.output=Join-Path $dir 'legacy_results';$legacySettings.targetMode='percent';$legacySettings.reduction=30
+    $legacyDoc=[pscustomobject]@{id='legacy1234567890';settings=$legacySettings;files=$files;created=''}
+    Save-Json (Project-File $legacyProject) $legacyDoc
+    $legacyRead=Read-Json (Project-File $legacyProject)
+    $legacyKey=(Hash-Text ('hx-v1.2.2|'+(ConvertTo-Json -InputObject $legacyRead -Depth 30 -Compress))).Substring(0,20)
+    $legacyRun=Join-Path (Join-Path $legacyProject 'runs') $legacyKey
+    $legacyDir=Join-Path $legacyRun $files[0].id;[IO.Directory]::CreateDirectory($legacyDir)|Out-Null
+    $legacyScan=Hx-Scan $files[0].path;$legacyBatches=@(Hx-Batches $legacyScan.rows $legacySettings.chunkSize);$first=@($legacyBatches[0].rows)
+    $resumeItems=@($first|ForEach-Object {[pscustomobject]@{id=$_.id;text=$_.text.Replace(' 이 설명은 앞의 내용을 그대로 반복한다.','')}})
+    Save-Json (Join-Path $legacyDir 'chunks.json') @('legacy')
+    $legacyCP=Join-Path $legacyDir 'chunk_0000.json'
+    Save-Json $legacyCP ([pscustomobject]@{items=$resumeItems;fallback=$false;issues=@();chars=100})
+    $legacyHash=(Get-FileHash -LiteralPath $legacyCP -Algorithm SHA256).Hash
+    Run-StructuredWorker $legacyProject $false
+    $legacyState=Read-Json (State-File $legacyProject)
+    Assert ($legacyState.run -eq $legacyRun -and $legacyState.filesDone -eq 2 -and $legacyState.reused -ge 1 -and (Get-FileHash -LiteralPath $legacyCP -Algorithm SHA256).Hash -eq $legacyHash) 'v1.2.6 interrupted project reuses exact original checkpoint'
+
 } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
 Write-Host 'All tests passed'
 exit 0

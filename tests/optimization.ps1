@@ -42,8 +42,19 @@ try{
  $before=$script:edits;$r2=Hx-Edit $rows $settings $null 0.6 $dir '기술서 평서형' $p
  Assert ($script:edits -eq $before -and !$r2.fallback) 'completed partial journal needs zero additional edits'
  $t=Hx-PlanTargets $rows 0.5;Assert (@($rows|Where-Object {$t[$_.id] -lt ($_.chars*.44)}).Count -eq 0) 'safety-related target floor'
- $profile=Hx-CompactPayload $rows $t;Assert ($profile.contexts.Count -eq 1 -and $profile.items.Count -eq 5) 'compact envelope preserves mapping'
+ $envelope=Hx-CompactPayload $rows $t;Assert ($envelope.contexts.Count -eq 1 -and $envelope.items.Count -eq 5) 'compact envelope preserves mapping'
  $cp=Join-Path $dir 'chunk_0000.json';Save-Json $cp $r
  Assert ((Hx-LoadCheckpoint $cp $rows $settings).items.Count -eq 5) 'legacy checkpoint shape remains readable'
+ $many=@(0..59|ForEach-Object {[pscustomobject]@{id="p$_";text='반복 설명을 줄여 문장의 의미를 유지해야 한다.';context='1.1 본문';chars=45}})
+ $fresh=Join-Path $dir 'fresh';$legacy=Join-Path $dir 'legacy';[IO.Directory]::CreateDirectory($fresh)|Out-Null;[IO.Directory]::CreateDirectory($legacy)|Out-Null
+ Save-Json (Join-Path $legacy 'chunks.json') @('old')
+ $old=@(Hx-Batches $many 6500);$oldPlan=@(Hx-WorkerBatches $many 6500 $legacy);$newPlan=@(Hx-WorkerBatches $many 6500 $fresh)
+ Assert ($old.Count -eq 3 -and $oldPlan.Count -eq $old.Count -and $newPlan.Count -lt $old.Count) 'legacy batch boundaries retained; new low-risk groups use fewer requests'
+ $again=@(Hx-WorkerBatches $many 6500 $fresh)
+ Assert ((@($again|ForEach-Object {$_.rows.id}) -join '|') -ceq (@($many.id) -join '|') -and $again.Count -eq $newPlan.Count) 'dynamic plan persists exact paragraph order and boundaries'
+ $m=@{};$targets2=@{};foreach($r in $many){$m[$r.id]=$r.text*8;$targets2[$r.id]=45}
+ $selected=Hx-TightPlan $many $m $targets2 70 100
+ Assert ($selected.Count -gt 0 -and $selected.Count -le 21) 'extra compression chooses bounded subset'
+
 }finally{Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue}
 Write-Host 'All optimization tests passed'
