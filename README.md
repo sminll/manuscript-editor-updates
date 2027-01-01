@@ -7,6 +7,8 @@ Windows용 반도체·공학 전문서적 원고 자동 편집 도구입니다. 
 - [실행 파일 다운로드](https://github.com/sminll/manuscript-editor-updates/blob/main/ManuscriptEditor-1.2.2.exe)
 - [현재 업데이트 정보](https://github.com/sminll/manuscript-editor-updates/blob/main/release.json)
 
+> **아버지 노트북 첫 시험:** [9번의 Claude용 자동 시험 절차](#9-아버지-노트북에서-claude가-직접-실제-테스트하는-방법)를 이용하세요.
+
 > 아직 실제 Windows·한컴오피스·Claude 계정에서 전체 편집과 자동 업데이트의 통합 시험은 완료되지 않았습니다. 처음에는 실제 연동 테스트와 작은 원고의 편집을 통해 확인해 주세요. 이 도구의 AI 검토는 출판 전 저자 검수를 대신하지 않습니다.
 
 ## v1.2.2 실제 원고 서식 재검증
@@ -149,7 +151,7 @@ v1.2.2은 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있�
 
 자동 업데이트는 새 버전이 공개 게시되었을 때만 작동합니다. v1.0.0(공유 폴더 방식)에서 전환하는 사용자는 **v1.2.2를 한 번 직접 다운로드**해야 합니다. 이후에는 별도 GitHub 로그인이나 OneDrive 공유 폴더가 필요하지 않습니다.
 
-이 저장소에는 배포 실행 파일과 업데이트 정보만 게시합니다. 원고, 편집본, Claude 로그인 정보, 관리자의 개인 서명 키를 절대로 업로드하지 않습니다.
+이 저장소에는 배포 실행 파일, 업데이트 정보 및 사용 안내·검증 문서만 게시합니다. 원고, 편집본, Claude 로그인 정보, 관리자의 개인 서명 키를 절대로 업로드하지 않습니다.
 
 ## 8. 문제 해결
 
@@ -166,15 +168,199 @@ v1.2.2은 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있�
 
 보안 승인은 필요한 파일과 작업에 한해 사용자가 직접 확인합니다. 보안 정책을 무조건 비활성화하거나, 원본·프로젝트 데이터를 삭제하는 방식의 문제 해결은 하지 않습니다.
 
-## 9. Claude에게 도움을 요청할 때
+## 9. 아버지 노트북에서 Claude가 직접 실제 테스트하는 방법
 
-아래 지시문과 이 README 주소를 함께 Claude에게 보내면 됩니다.
+### 9-1. 처음 한 번만 보낼 지시문
 
-> 이 저장소의 README를 읽고 Windows 노트북에서 AI 원고 편집기 사용을 도와주세요. 먼저 한컴오피스 한글, Claude Code 설치 및 현재 로그인 상태를 확인하고, 필요한 경우 공식 설치 안내에 따라 설정하도록 안내해 주세요. 프로그램의 실제 연동 테스트를 먼저 실행하도록 도와주세요. 원본의 목차 번호·기호·계층을 수정하지 말고, 결과 형식의 기본값 HWPX를 사용하되 HWP도 선택 가능하다고 안내해 주세요. 원고 편집 과정은 프로그램이 자동으로 진행하므로 반복해서 직접 프롬프트를 입력하지 않습니다. 원본 파일을 덮어쓰거나 삭제하지 말고, 관리자 서명 키나 계정 정보를 요청하거나 공개하지 마세요. 편집 완료 시 HWPX/HWP 결과 폴더와 검토 보고서에서 실제 생성된 파일, 페이지 수, 누락 및 오류 여부를 확인하도록 도와주세요. 실행·접속·연동이 안 된다면 무엇이 실패했는지 명확히 알려주고 보안 기능을 우회하지 마세요. 실제로 확인하지 못한 작업은 완료했다고 말하지 마세요.
->
-> README: https://github.com/sminll/manuscript-editor-updates
+로컬 Windows 파일과 터미널에 접근 가능한 Claude(예: Claude Code)에 아래 문장을 한 번 전달합니다. Cowork에서 시작하더라도 실제 Windows 파일/터미널에 접근할 수 없다면 Claude Code로 진행합니다.
 
-Claude가 직접 노트북을 제어하거나 프로그램을 설치할 수 있는지는 해당 Claude의 도구와 권한에 따라 다릅니다. 직접 실행할 수 없으면 사용자가 따라 할 수 있게 단계별로 안내받으면 됩니다.
+> https://github.com/sminll/manuscript-editor-updates 의 README 9번을 읽고, 이 Windows 노트북에서 AI 원고 편집기의 실제 테스트를 직접 진행해 주세요. 제가 지정한 제1권 제5장과 제6장 HWPX 원고 두 개를 대상으로 합성 문서 연동 테스트부터 실제 본문의 샘플 축약 및 HWPX 저장까지 진행하세요. 원본 전체 목차(제n장, 1, 1.1, 1.1.1, ①, 가운데 점과 개념명, 하위 목록), 들여쓰기·문체·기술 수치가 유지되는지 확인하고 바탕화면에 결과를 모아 주세요. 실행 가능한 작업은 직접 수행하고 반복 프롬프트를 요구하지 마세요. 원고 폴더 지정, 계정 로그인, 원고 전송 동의 및 필수 보안 승인처럼 제가 직접 해야 하는 단계만 요청하세요. 원본 변경이나 외부 공개는 금지합니다. 실제 검사 결과와 실패 원인을 한국어로 설명하고, 전체 책 편집은 제가 허락한 뒤 진행하세요.
+
+### 9-2. Claude의 실행 순서
+
+아래 체크리스트를 실제 파일·로그·프로세스로 확인한다. 단순히 안내문을 반복해서 보여주는 것이 목표가 아니다.
+
+1. **환경 준비** — Windows PowerShell 5.1, 한컴오피스 한글, Claude Code 설치 및 로그인 상태를 확인한다. 원고 두 파일의 경로를 아버지에게 한 번만 확인받는다. 다른 개인 파일을 검색하지 않는다.
+2. **버전/업데이트 확인** — [release.json](https://github.com/sminll/manuscript-editor-updates/blob/main/release.json)의 version, file, sha256과 다운로드한 EXE SHA-256을 대조한다. **4 연결 및 업데이트 → 지금 업데이트 확인**을 실행한다. 새 버전이 없으면 실제 교체 시험은 미검증으로 남긴다. 출처와 보안 경고를 확인하고 보안 정책을 우회하지 않는다.
+3. **합성 문서 시험** — **4 연결 및 업데이트 → 연결 환경 점검 → 실제 연동 테스트**를 실행한다. GUI 제어가 불가능하면 아버지에게 버튼을 한 번 눌러 달라고 한다. 기존 작업이 진행 중이지 않아야 한다. %LOCALAPPDATA%\AI원고편집기\connection_test.json의 updated가 이번 시험 시각인지 확인한다. done=true는 시험 완료일 뿐 성공을 뜻하지 않는다. results에서 한글 HWP 생성/재열기, HWPX 구조, Claude 실제 응답, 실제 축약 및 HWPX 재열기가 각각 통과했는지 확인한다. HWP 왕복 서식 검증은 별도 기록한다.
+4. **원고 전송 동의** — 아버지가 미출판 원고 일부를 Claude 서비스에 전달하는 것에 동의한 경우에만 앱 동의 항목을 직접 선택하고 **연결 설정 저장**을 한다. Claude가 동의 설정이나 로그인 정보를 임의 변경하지 않는다.
+5. **실제 원고 시험** — 9-3의 소량 시험으로 HWPX 파일 두 개의 일부 본문을 실제 Claude로 각각 축약한다. 원본 전체의 구조가 포함된 복사본을 만들어 검사한다. 전체 원고를 AI에 보내거나 1,600쪽을 먼저 작업할 필요는 없다.
+6. **실제 한글 화면 비교** — 원본 복사본과 편집본을 한글에서 열어 제n장/번호 제목/동그라미 번호/가운데 점 개념명과 그 아래 들여쓰기된 본문을 비교한다. 글머리표, 글꼴 크기, 문단 간격도 확인한다. 화면 제어가 불가능하면 시각적 검사는 미검증으로 표시하고 대표 문단을 아버지가 확인하도록 안내한다.
+7. **실사용 경로 시험** — 샘플 시험 통과 후 새 테스트 프로젝트에 작은 대표 HWPX(한글에서 별도 저장한 몇 쪽의 사본)를 등록한다. **2 편집 설정**에서 축약 편집, 감축률 50%, 기존 원고 문체 분석, 기존 원고 유지, 핵심 내용 보존 우선, AI 독립 재검토, 출력 HWPX를 설정한다. 결과 폴더를 테스트 전용으로 지정하고 **전체 자동 편집 시작**을 실행한다. 첫 구간 미리보기는 텍스트만 제공하므로 HWPX 저장 시험을 대신하지 않는다. 결과 파일/검토 보고서/쪽수/오류 구간/통합본을 확인한다.
+8. **복구/형식 시험** — 작은 테스트 프로젝트에서 가능한 경우 일시정지 후 재개를 시험하고 완료 구간 재사용 여부를 확인한다. HWP도 필요하면 별도 시험에 HWP 선택 후 HWPX→HWP→HWPX 왕복 내용/서식 검증을 확인한다. 규격·문체 오류, 사용량 제한, 로그인 만료, 한글 승인 팝업은 구분해 보고한다. 무한 재시도 또는 실제 원고에 오류를 강제로 유발하지 않는다.
+9. **완료** — 아래 9-4의 기준에 따라 결과를 보고한다. 샘플 시험 통과와 전 권 편집 완료는 구분한다. 저자가 전체 작업을 승인하면 제1권/제2권 원고 순서와 목표 쪽수를 확인하여 프로그램에서 자동 편집을 시작한다.
+
+### 9-3. 실제 원고 두 파일 자동 샘플 시험 (Claude Code용)
+
+이 절차는 v1.2.2 EXE가 로컬에 저장한 **기존 편집 엔진**을 이용한다. 별도 개발 환경이나 새 EXE 설치는 필요하지 않다. 아래 코드는 실제 Windows에서 실행 여부를 검증할 첫 시험 절차이며 다른 버전에서는 함수/형식 호환을 확인해야 한다.
+
+EXE를 한 번 실행하고 합성 연동 시험 및 원고 전송 동의를 완료한 상태에서, 기존 편집 작업이 없는지 확인한다. Windows PowerShell 5.1(STA)의 실행 권한 및 정책이 허용되는 경우에만 신뢰하는 로컬 런타임을 사용한다. 실행을 제한하는 보안 정책을 우회하지 않는다. 불가능하면 9-2의 앱 테스트 프로젝트를 사용한다.
+
+Claude는 sources를 아버지가 지정한 실제 두 HWPX의 절대 경로로 바꿔 아래 코드를 실행한다. 파일당 첫 소구간(약 3,500자/최대 24문단, 단일 긴 문단 예외)만 편집하므로 전체 책을 처리하지 않는다. AI 재시도/독립 검토에 충분한 시간을 허용한다.
+
+~~~powershell
+$sources = @(
+    'C:\실제_원고_폴더\제5장.hwpx',
+    'C:\실제_원고_폴더\제6장.hwpx'
+)
+$ErrorActionPreference = 'Stop'
+if ($sources.Count -ne 2) { throw '실제 HWPX 두 파일을 지정하세요.' }
+foreach ($source in $sources) {
+    if (!(Test-Path -LiteralPath $source -PathType Leaf) -or
+        [IO.Path]::GetExtension($source) -ine '.hwpx') {
+        throw '원고 경로 또는 형식을 확인하세요.'
+    }
+}
+if (@($sources | ForEach-Object { (Get-Item -LiteralPath $_).FullName } |
+    Sort-Object -Unique).Count -ne 2) { throw '서로 다른 두 파일이 필요합니다.' }
+
+$root = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AI원고편집기'
+$runtime = Join-Path $root 'runtime_1.2.2.ps1'
+if (!(Test-Path -LiteralPath $runtime -PathType Leaf)) {
+    throw 'v1.2.2 EXE를 먼저 실행하거나 현재 버전을 확인하세요.'
+}
+# 설치된 엔진의 함수 부분만 로드하고 GUI는 시작하지 않는다.
+$body = [IO.File]::ReadAllText($runtime)
+$cut = $body.IndexOf('if($Mode -eq ''Worker'')')
+if ($cut -le 0) { throw '런타임 형식이 다릅니다. 중단하세요.' }
+. ([ScriptBlock]::Create($body.Substring(0, $cut)))
+if ($script:Version -ne '1.2.2') { throw '버전 불일치' }
+$app = App-Config
+if (!$app.consent) { throw '저자가 앱에서 원고 전송 동의 및 저장을 해야 합니다.' }
+$null = Resolve-Claude $app
+
+$s = Default-Settings
+$s.outputFormat = 'HWPX'
+$s.review = $true
+$s.model = 'sonnet'
+$folder = Join-Path (Desk) ('AI 원고 편집 테스트_' +
+    (Get-Date -Format 'yyyyMMdd_HHmmss') + '_' +
+    [Guid]::NewGuid().ToString('N').Substring(0, 6))
+[IO.Directory]::CreateDirectory($folder) | Out-Null
+$report = @()
+$i = 0
+foreach ($source in $sources) {
+    $i++
+    $dir = Join-Path $folder ('샘플_' + $i)
+    [IO.Directory]::CreateDirectory($dir) | Out-Null
+    $copy = Join-Path $dir '원본_복사본.hwpx'
+    $out = Join-Path $dir '샘플_편집본.hwpx'
+    $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+    $row = [ordered]@{
+        file = [IO.Path]::GetFileName($source)
+        result = '미검증'
+        originalHashBefore = $hash
+        originalHashAfter = ''
+        originalUnchanged = $false
+        headings = 0
+        totalParagraphs = 0
+        sampleParagraphs = 0
+        changedParagraphs = 0
+        sampleCharsBefore = 0
+        sampleCharsAfter = 0
+        reductionPercent = $null
+        originalPages = 0
+        editedPages = 0
+        structure = '미검증'
+        reviewFallback = $null
+        message = ''
+    }
+    try {
+        [IO.File]::Copy($source, $copy, $false)
+        $a = Hx-Scan $copy
+        $row.headings = $a.headings.Count
+        $row.totalParagraphs = $a.paragraphs
+        $batches = @(Hx-Batches $a.rows 3500)
+        if (!$batches.Count) { throw '편집 가능한 본문 문단 없음' }
+        $rows = @($batches[0].rows)
+        $row.sampleParagraphs = $rows.Count
+        $row.sampleCharsBefore = [int](($rows |
+            Measure-Object -Property chars -Sum).Sum)
+        $r = Hx-Edit $rows $s $app 0.5 $dir '기술서 문체와 각 문단의 원문 종결체 유지.'
+        $row.reviewFallback = [bool]$r.fallback
+        $row.sampleCharsAfter = [int]$r.chars
+        $row.reductionPercent = [Math]::Round(100 *
+            (1 - $row.sampleCharsAfter / $row.sampleCharsBefore), 2)
+        $map = @{}
+        foreach ($entry in $r.items) {
+            $map[[string]$entry.id] = [string]$entry.text
+        }
+        $w = Hx-Write $copy $out $map $s
+        $row.changedParagraphs = $w.changed
+        $approved = @{}
+        $compare = foreach ($p in $rows) {
+            $new = [string]$map[$p.id]
+            if ($new -cne $p.text) { $approved[$p.id] = $new }
+            [pscustomobject]@{
+                id = $p.id
+                before = $p.text
+                after = $new
+                changed = ($new -cne $p.text)
+                verificationIssues = (@(Hx-CheckCandidate $p.text $new $s) -join '; ')
+            }
+        }
+        $compare | Export-Csv -LiteralPath (Join-Path $dir '원문_편집_비교.csv') -NoTypeInformation -Encoding UTF8
+        Hx-VerifyNativeDelta $copy $out $approved
+        $b = Hx-Scan $out
+        if ($a.paragraphs -ne $b.paragraphs -or
+            ($a.headings -join [Environment]::NewLine) -cne
+            ($b.headings -join [Environment]::NewLine)) {
+            throw '목차 또는 전체 문단 수 변경'
+        }
+        $row.structure = '통과'
+        $row.originalPages = Hx-Pages $copy
+        $row.editedPages = Hx-Pages $out
+        if ($row.originalPages -le 0 -or $row.editedPages -le 0) {
+            throw '실제 한글 재열기/쪽수 측정 실패'
+        }
+        if (!$w.changed -or $r.fallback -or $row.reductionPercent -le 0) {
+            $row.result = '검토 필요'
+            $row.message = '축약 없음 또는 원문 유지/AI 검토 실패. 비교 CSV 확인.'
+        } else {
+            $row.result = '자동 샘플 시험 통과'
+        }
+    } catch {
+        $row.result = '실패'
+        $row.message = $_.Exception.Message
+    } finally {
+        try {
+            $row.originalHashAfter = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+            $row.originalUnchanged = ($row.originalHashAfter -ceq $hash)
+        } catch {
+            $row.originalUnchanged = $false
+        }
+        if (!$row.originalUnchanged) {
+            $row.result = '원본 해시 불일치 또는 확인 실패: 즉시 중단'
+        }
+        $report += [pscustomobject]$row
+        Save-Json (Join-Path $folder '자동시험_결과.json') @($report)
+    }
+    if (!$row.originalUnchanged -or $row.result -eq '실패') { break }
+}
+$report | Format-Table file, result, headings, changedParagraphs, reductionPercent, originalUnchanged
+Write-Host ('테스트 결과 폴더: ' + $folder)
+~~~
+
+샘플 편집본은 원본 전체의 복사본 중 일부 문단만 수정한 파일이다. 전체 쪽수가 50% 감소하지 않아도 정상이다. 샘플 글자 감축률과 전체 원고 분량은 별도로 기록한다. Hx-VerifyNativeDelta는 원본 ZIP 전체를 비교하여 허용된 본문 텍스트 및 선택적 줄 배치 캐시 이외의 변경을 검출한다. 문단 속성/들여쓰기/번호/스타일과 개체 구조를 포함한다. 실제 한글 화면에서의 시각적 확인 및 기술적 의미·문체 검토는 별도이다. 실패·미검증 파일은 최종 결과로 사용하지 않는다.
+
+### 9-4. Claude가 최종 보고해야 할 사항
+
+바탕화면 테스트 폴더에 자동시험_결과.json, 원문_편집_비교.csv와 샘플 편집본을 보관하고 시험결과.md를 추가로 작성한다. 원고와 비교 자료는 로컬에만 보관한다.
+
+| 검증 항목 | 합격 기준 |
+| --- | --- |
+| 앱 실행·버전·업데이트 | 실제 버전 및 조회 성공 확인, 새 버전 설치 여부는 별도 표시 |
+| Claude 연동 | 실제 응답과 기술서 샘플 축약 성공 |
+| 한글 저장·재열기 | 두 실제 원고의 HWPX 출력이 열리고 쪽수 측정 가능 |
+| 원본 보호 | 두 원본 SHA-256 전후 일치 |
+| 목차 | 제n장·1·1.1·1.1.1·①·가운데 점과 개념명·하위 항목의 문구/순서/계층/개수 유지 |
+| 서식 및 들여쓰기 | 승인된 본문 텍스트 및 선택적 조판 캐시 외 구조 변경 없음, 화면 비교 수행 여부 별도 기록 |
+| 문체·기술 의미 | 기존 종결체, 전문용어, 수치·단위·조건·예외·안전기준·인과관계 보존 검토, 새 사실 추가 없음 |
+| 분량 | 실제 변경 문단 수, 샘플 감축률, 원본/편집본 쪽수 구분 |
+| HWP | 선택한 경우만 왕복 내용·서식 비교 성공, 미통과 시 안전한 HWPX 사용 |
+| 전체 자동 편집·복구 | 작은 테스트 프로젝트의 실제 결과/보고서, 일시정지/재개 확인 |
+
+각 항목은 **통과 / 검토 필요 / 실패 / 미검증**으로 표시하고 근거 파일 경로를 적는다. 실제 실행하지 않은 항목을 통과 처리하지 않는다. AI 검토는 출판 전 저자 검수를 대체하지 않는다.
 
 ## 10. 개인정보·안전
 
