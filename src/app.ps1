@@ -1,6 +1,6 @@
 ﻿param([string]$Mode='UI',[string]$ProjectPath='')
 $ErrorActionPreference='Stop'
-$script:Version='1.2.4'
+$script:Version='1.2.5'
 $script:UpdateRepo='sminll/manuscript-editor-updates'
 $script:UpdateBase='https://raw.githubusercontent.com/'+$script:UpdateRepo+'/HEAD/'
 $script:PubKey='<RSAKeyValue><Modulus>8rQWvtl9mhgMWzzP8GuE3s/egWgCP6LLQb2ZNqaK4dPcBmh7cCpoFaULTHkB2yf6AILHSNGc4iukZbUigYQ/nk1pKibXayMJflk2HgWa/m043pCV7RoWz3bR2/FkPRtajqwr4qfrtW0/ojfgl4KtC2qqUXFl/QE+LwOo5JnSN36wJWlJalXjRRV7BuywRDnsvVlumn3htq1EDZzcBUziEVA/b9gpvxKk2BXdmK8lLJZIQ/ynvLX1BkKTtmOYYlkW+29O6RZZA95xdSvCP8o0BlN9NV2tM+TKzCAAKy9Ojl3baWLrz+ukXT9T4S7tGZIDELXlbz6v8gPRpuHY87mlxw==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>'
