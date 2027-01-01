@@ -8,6 +8,7 @@ Windows용 반도체·공학 전문서적 원고 자동 편집 도구입니다. 
 - [EXE 실행 불가 시 진단용 ZIP](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/main/ManuscriptEditor-1.3.0-diagnostic.zip)
 - v1.3.0 EXE: **136,192바이트**, SHA-256: `bf762f8d2066ab61005dfa8dbfbdf0e4a1988c812718a3bc40ca1ca9ce11c5ed`
 - [현재 업데이트 정보](https://github.com/sminll/manuscript-editor-updates/blob/main/release.json)
+- 비교 시험·비상 복구용 이전 버전: [v1.2.6 EXE](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/main/ManuscriptEditor-1.2.6.exe) · [v1.2.6 진단 ZIP](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/main/ManuscriptEditor-1.2.6-diagnostic.zip). 1.2.5 이하 구버전 배포 파일은 기본 브랜치에서 정리했으며, 필요하면 Git 커밋 이력에서 확인할 수 있습니다. 최신 자동 업데이트와 진행 중인 원고 작업 데이터에는 영향이 없습니다.
 
 > **아버지 노트북 첫 시험:** [9번의 Claude용 자동 시험 절차](#9-아버지-노트북에서-claude가-직접-실제-테스트하는-방법)를 이용하세요.
 
