@@ -72,3 +72,5 @@ foreach($run in 1,2){
  }
 }
 exit 0
+
+# Release verification follows the same workflow trigger as PR #2.
