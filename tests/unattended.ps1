@@ -18,11 +18,13 @@ $stub = Join-Path $dir 'stub.ps1'
 $in = (New-Object IO.StreamReader([Console]::OpenStandardInput(), [Text.Encoding]::UTF8)).ReadToEnd()
 $mark = $in.IndexOf('입력 JSON:')
 if ($mark -ge 0) {
-    $items = @(ConvertFrom-Json $in.Substring($mark + 8).Trim() | ForEach-Object { $_ } | ForEach-Object { @{ id = $_.id; text = $_.text.Replace(' 이 설명은 앞의 내용을 그대로 반복한다.', '') } })
+    $payload = ConvertFrom-Json $in.Substring($mark + 8).Trim()
+    $items = @($payload.items | ForEach-Object { @{ id = $_.id; text = $_.text.Replace(' 이 설명은 앞의 내용을 그대로 반복한다.', '') } })
     $answer = ConvertTo-Json @{ items = $items } -Depth 6 -Compress
+} elseif ($in.Contains('"profile"')) { $answer = '{"profile":"기술서 평서형, 원리와 수치, 조건 및 용어 보존"}'
 } elseif ($in.Contains('"passed"')) { $answer = '{"passed":true,"failedIds":[],"issues":[]}' }
 else { $answer = '{"issues":[]}' }
-$bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json @{ is_error = $false; result = $answer } -Compress))
+$bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json @{ is_error = $false; result = $answer; usage = @{input_tokens=123; output_tokens=45; cache_read_input_tokens=7; cache_creation_input_tokens=2} } -Compress))
 $out = [Console]::OpenStandardOutput(); $out.Write($bytes, 0, $bytes.Length); $out.Flush()
 '@, (New-Object Text.UTF8Encoding($true)))
 $shell = (Get-Process -Id $PID).Path
@@ -75,6 +77,8 @@ try {
     Write-Host "state: $($state.status) / $($state.detail)"
     if ($state.report) { Write-Host ([IO.File]::ReadAllText($state.report)) }
     Assert ($state.filesDone -eq 2) 'both chapters finished'
+    $u=Usage-Summary $state.run;Assert ($u.calls -gt 0 -and $u.calls -eq $u.measured -and $u.inputTokens -eq 123*$u.calls -and $u.cacheRead -eq 7*$u.calls) 'usage recorded with actual supplied fields'
+    $before=$u.calls;Run-StructuredWorker $project $false;$state=Read-Json (State-File $project);$u=Usage-Summary $state.run;Assert ($u.calls -eq $before -and $state.reused -gt 0 -and $state.filesDone -eq 2) 'completed chapters resumed with no additional Claude calls'
     foreach ($r in @($state.fileResults)) { Assert ($r.pages -gt 0 -and $r.outPages -gt 0 -and $r.outPages -lt $r.pages) "$($r.name): $($r.pages) pages -> about $($r.outPages)" }
     $out = @(Get-ChildItem -LiteralPath $settings.output -Recurse -Filter '*.hwpx' -File)
     Assert ($out.Count -eq 3) 'two chapters and one merged volume were saved'
