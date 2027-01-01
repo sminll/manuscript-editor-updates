@@ -1,0 +1,24 @@
+name: Windows PowerShell 5.1 tests
+on:
+  push:
+    paths: ['src/**', 'tests/**', '.github/workflows/windows-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Overwrite existing files
+        shell: powershell
+        run: ./tests/overwrite.ps1
+      - name: Edit and merge a book without Hancom Office
+        if: always()
+        shell: powershell
+        run: ./tests/unattended.ps1
+      - name: Start the editor twice
+        if: always()
+        shell: powershell
+        run: ./tests/startup.ps1
