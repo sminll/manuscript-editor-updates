@@ -13,7 +13,7 @@ function Save-Text([string]$p,[string]$s){
  $d=[IO.Path]::GetDirectoryName($p);[IO.Directory]::CreateDirectory($d)|Out-Null
  $t=$p+'.tmp.'+[Guid]::NewGuid().ToString('N')
  [IO.File]::WriteAllText($t,$s,$script:Utf8)
- try{if(Test-Path -LiteralPath $p){[IO.File]::Replace($t,$p,$null)}else{[IO.File]::Move($t,$p)}}finally{if(Test-Path -LiteralPath $t){Remove-Item -LiteralPath $t -Force -ErrorAction SilentlyContinue}}
+ try{if(Test-Path -LiteralPath $p){[IO.File]::Replace($t,$p,[NullString]::Value)}else{[IO.File]::Move($t,$p)}}finally{if(Test-Path -LiteralPath $t){Remove-Item -LiteralPath $t -Force -ErrorAction SilentlyContinue}}
 }
 function Save-Json([string]$p,$obj){Save-Text $p (ConvertTo-Json -InputObject $obj -Depth 35)}
 function Hash-Text([string]$s){$sha=[Security.Cryptography.SHA256]::Create();try{return ([BitConverter]::ToString($sha.ComputeHash($script:Utf8.GetBytes($s)))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}}
@@ -141,7 +141,7 @@ function Save-Result([string]$src,[string]$dest,[string]$history){
     if((Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash){return}
     [IO.Directory]::CreateDirectory($history)|Out-Null
     $old=Join-Path $history ((Get-Date -Format 'yyyyMMdd_HHmmss_fff')+'_'+[IO.Path]::GetFileName($dest))
-    [IO.File]::Copy($dest,$old,$false);[IO.File]::Replace($stage,$dest,$null)
+    [IO.File]::Copy($dest,$old,$false);[IO.File]::Replace($stage,$dest,[NullString]::Value)
   }else{[IO.File]::Move($stage,$dest)}
  }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Force -ErrorAction SilentlyContinue}}
 }
@@ -492,7 +492,7 @@ function Hx-Write([string]$source,[string]$dest,$map,$settings=$null){
   foreach($k in $a.objects.Keys){if($a.objects[$k] -ne $b.objects[$k]){throw '표/그림/수식 개수 검증 실패'}}
   foreach($name in $a.docs.Keys){if($a.docs[$name].DocumentElement.OuterXml -cne $b.docs[$name].DocumentElement.OuterXml){throw '편집 외 XML 변경 감지'}}
   Hx-VerifyNativeDelta $source $stage $approved
-  if(Test-Path -LiteralPath $dest){[IO.File]::Replace($stage,$dest,$null)}else{[IO.File]::Move($stage,$dest)}
+  if(Test-Path -LiteralPath $dest){[IO.File]::Replace($stage,$dest,[NullString]::Value)}else{[IO.File]::Move($stage,$dest)}
   return [pscustomobject]@{text=$b.text;chars=$b.chars;changed=$changed;headings=$b.headings.Count;objects=$b.objects}
  }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Force}}
 }
