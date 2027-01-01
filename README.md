@@ -2,14 +2,22 @@
 
 Windows용 반도체·공학 전문서적 원고 자동 편집 도구입니다. HWP/HWPX 문서를 여러 개 등록하면 Claude Code를 이용해 문체를 유지하며 축약·교정하고, 검토 후 편집된 문서를 **HWPX(기본), HWP 또는 두 형식**으로 저장하도록 설계했습니다.
 
-**현재 배포 버전: v1.2.2**
+**현재 배포 버전: v1.2.3 (Windows 실행기 호환성 수정)**
 
-- [실행 파일 다운로드](https://github.com/sminll/manuscript-editor-updates/blob/main/ManuscriptEditor-1.2.2.exe)
+- [최신 EXE 직접 다운로드](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/main/ManuscriptEditor-1.2.3.exe)
+- [EXE 실행 불가 시 진단용 ZIP](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/main/ManuscriptEditor-1.2.3-diagnostic.zip)
+- v1.2.3 EXE: **101,376바이트**, SHA-256: `1aa4ea48447c82eeeecddfd89601830de6aefb680689a99c22e6e9d4693ad66f`
 - [현재 업데이트 정보](https://github.com/sminll/manuscript-editor-updates/blob/main/release.json)
 
 > **아버지 노트북 첫 시험:** [9번의 Claude용 자동 시험 절차](#9-아버지-노트북에서-claude가-직접-실제-테스트하는-방법)를 이용하세요.
 
 > 아직 실제 Windows·한컴오피스·Claude 계정에서 전체 편집과 자동 업데이트의 통합 시험은 완료되지 않았습니다. 처음에는 실제 연동 테스트와 작은 원고의 편집을 통해 확인해 주세요. 이 도구의 AI 검토는 출판 전 저자 검수를 대신하지 않습니다.
+
+## v1.2.3 Windows 시작 호환성 수정
+
+v1.2.2에서 Windows의 '현재 이 PC에서는 이 앱을 실행할 수 없습니다' 오류가 보고되었습니다. 기존 수동 PE 헤더 생성 대신 GNU PE 링커가 정상 DOS 헤더/구획/재배치 정보를 생성하도록 실행기를 재빌드했습니다. x64 Windows용입니다. 시작 오류는 `%LOCALAPPDATA%\AI원고편집기\startup_error.log`, 실행 단계는 `startup_status.json`에 기록됩니다. PE 구조·15개 Win32 import·체크섬·내장 스크립트, 실제 실행기 기계어의 모의 Win32 API 동작을 검사했습니다. **실제 Windows의 성공 여부는 아버지 노트북에서 재시험해야 합니다.** 편집 엔진의 서식 보존 로직은 유지했습니다.
+
+이전 EXE가 시작되지 않으면 자동 업데이트도 작동하지 않으므로, 위 v1.2.3 직접 다운로드 링크로 새 파일을 받아 실행합니다. 링크를 다른 이름으로 웹페이지 저장하지 말고 실제 바이너리를 받습니다. 파일 속성의 크기와 SHA-256을 대조하세요.
 
 ## v1.2.2 실제 원고 서식 재검증
 
@@ -139,7 +147,7 @@ AI 원고 편집 결과/
 
 ## 7. 자동 업데이트 (별도 설정 불필요)
 
-v1.2.2은 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있습니다. 아래 주소의 공개 업데이트 정보와 실행 파일을 읽는 방식입니다.
+v1.2.3은 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있습니다. 아래 주소의 공개 업데이트 정보와 실행 파일을 읽는 방식입니다.
 
 - [업데이트 매니페스트](https://raw.githubusercontent.com/sminll/manuscript-editor-updates/HEAD/release.json)
 - [배포 저장소](https://github.com/sminll/manuscript-editor-updates)
@@ -149,7 +157,7 @@ v1.2.2은 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있�
 3. 앱은 시작 후 및 실행 중 약 10분 간격으로 새 버전을 확인합니다. 작업 중에는 업데이트를 보류합니다.
 4. 새 버전의 RSA 서명 및 SHA-256 해시를 검사한 뒤 파일 교체와 재실행을 진행하도록 구현되어 있습니다.
 
-자동 업데이트는 새 버전이 공개 게시되었을 때만 작동합니다. v1.0.0(공유 폴더 방식)에서 전환하는 사용자는 **v1.2.2를 한 번 직접 다운로드**해야 합니다. 이후에는 별도 GitHub 로그인이나 OneDrive 공유 폴더가 필요하지 않습니다.
+자동 업데이트는 새 버전이 공개 게시되었을 때만 작동합니다. v1.0.0(공유 폴더 방식)에서 전환하는 사용자는 **최신 v1.2.3을 한 번 직접 다운로드**해야 합니다. 이후에는 별도 GitHub 로그인이나 OneDrive 공유 폴더가 필요하지 않습니다.
 
 이 저장소에는 배포 실행 파일, 업데이트 정보 및 사용 안내·검증 문서만 게시합니다. 원고, 편집본, Claude 로그인 정보, 관리자의 개인 서명 키를 절대로 업로드하지 않습니다.
 
@@ -157,7 +165,8 @@ v1.2.2은 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있�
 
 | 증상 | 확인할 사항 |
 | --- | --- |
-| EXE가 실행되지 않음 | Windows 64비트, 프로그램 파일의 출처 및 PowerShell 실행 가능 여부를 확인 |
+| 현재 이 PC에서는 이 앱을 실행할 수 없습니다 | v1.2.3 직접 다운로드, 파일 크기 101,376바이트/위 SHA-256 대조, x64 Windows 확인. 아직 실패하면 진단용 ZIP 사용 | 
+| EXE가 실행되지 않음 | Windows 64비트, 프로그램 파일의 출처 및 PowerShell 실행 가능 여부를 확인. `%LOCALAPPDATA%\AI원고편집기\startup_error.log` 및 `startup_status.json` 확인 |
 | Claude Code가 발견되지 않음 | 공식 설치 여부 확인, 설치 후 프로그램 재실행 또는 Claude 실행 파일 선택 |
 | Claude 응답 실패 | 로그인이 완료되었는지, 계정의 사용량 한도와 인터넷 연결을 확인 |
 | 한글 읽기/저장 실패 | 한컴오피스 한글이 실제 실행되며 COM을 지원하는지 확인, 승인 팝업 및 원고가 잠겨 있는지 확인 |
@@ -165,6 +174,8 @@ v1.2.2은 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있�
 | 목표 페이지보다 많음 | 핵심 내용 유지 규칙과 실제 페이지 레이아웃의 차이를 확인하고 검토 보고서 확인 |
 | 업데이트 확인 실패 | 인터넷 및 GitHub 공개 저장소 접근 여부 확인. 작업 중이면 완료 후 다시 확인 |
 | 프로그램이 멈춘 것처럼 보임 | 현재 구간의 AI 응답이나 한글 승인 메시지를 기다리는 중인지 확인하고 진행 상태를 확인 |
+
+EXE가 여전히 시작되지 않는 경우 진단용 ZIP을 별도 폴더에 압축 해제하고 `Run-Diagnostic.cmd`를 실행하여 오류 콘솔을 확인합니다. 진단 실행은 Windows의 PowerShell 보안 정책을 그대로 따르며 자동 업데이트 교체는 지원하지 않습니다. 스크립트가 차단되면 보안 정책을 변경하지 않고 오류 메시지를 관리자에게 알려주세요.
 
 보안 승인은 필요한 파일과 작업에 한해 사용자가 직접 확인합니다. 보안 정책을 무조건 비활성화하거나, 원본·프로젝트 데이터를 삭제하는 방식의 문제 해결은 하지 않습니다.
 
@@ -192,7 +203,7 @@ v1.2.2은 이 GitHub 저장소를 자동으로 확인하도록 구성되어 있�
 
 ### 9-3. 실제 원고 두 파일 자동 샘플 시험 (Claude Code용)
 
-이 절차는 v1.2.2 EXE가 로컬에 저장한 **기존 편집 엔진**을 이용한다. 별도 개발 환경이나 새 EXE 설치는 필요하지 않다. 아래 코드는 실제 Windows에서 실행 여부를 검증할 첫 시험 절차이며 다른 버전에서는 함수/형식 호환을 확인해야 한다.
+이 절차는 v1.2.3 EXE가 로컬에 저장한 **기존 편집 엔진**을 이용한다. 별도 개발 환경이나 새 EXE 설치는 필요하지 않다. 아래 코드는 실제 Windows에서 실행 여부를 검증할 첫 시험 절차이며 다른 버전에서는 함수/형식 호환을 확인해야 한다.
 
 EXE를 한 번 실행하고 합성 연동 시험 및 원고 전송 동의를 완료한 상태에서, 기존 편집 작업이 없는지 확인한다. Windows PowerShell 5.1(STA)의 실행 권한 및 정책이 허용되는 경우에만 신뢰하는 로컬 런타임을 사용한다. 실행을 제한하는 보안 정책을 우회하지 않는다. 불가능하면 9-2의 앱 테스트 프로젝트를 사용한다.
 
@@ -215,16 +226,16 @@ if (@($sources | ForEach-Object { (Get-Item -LiteralPath $_).FullName } |
     Sort-Object -Unique).Count -ne 2) { throw '서로 다른 두 파일이 필요합니다.' }
 
 $root = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AI원고편집기'
-$runtime = Join-Path $root 'runtime_1.2.2.ps1'
+$runtime = Join-Path $root 'runtime_1.2.3.ps1'
 if (!(Test-Path -LiteralPath $runtime -PathType Leaf)) {
-    throw 'v1.2.2 EXE를 먼저 실행하거나 현재 버전을 확인하세요.'
+    throw 'v1.2.3 EXE를 먼저 실행하거나 현재 버전을 확인하세요.'
 }
 # 설치된 엔진의 함수 부분만 로드하고 GUI는 시작하지 않는다.
 $body = [IO.File]::ReadAllText($runtime)
 $cut = $body.IndexOf('if($Mode -eq ''Worker'')')
 if ($cut -le 0) { throw '런타임 형식이 다릅니다. 중단하세요.' }
 . ([ScriptBlock]::Create($body.Substring(0, $cut)))
-if ($script:Version -ne '1.2.2') { throw '버전 불일치' }
+if ($script:Version -ne '1.2.3') { throw '버전 불일치' }
 $app = App-Config
 if (!$app.consent) { throw '저자가 앱에서 원고 전송 동의 및 저장을 해야 합니다.' }
 $null = Resolve-Claude $app
