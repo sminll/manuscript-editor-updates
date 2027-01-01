@@ -19,7 +19,7 @@ function Save-Json([string]$p,$obj){Save-Text $p (ConvertTo-Json -InputObject $o
 function Hash-Text([string]$s){$sha=[Security.Cryptography.SHA256]::Create();try{return ([BitConverter]::ToString($sha.ComputeHash($script:Utf8.GetBytes($s)))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}}
 function Safe-Name([string]$s){$s=[regex]::Replace($s,'[<>:"/\\|?*\x00-\x1f]','_').Trim().TrimEnd('.');if(!$s){$s='원고'}; if($s.Length -gt 80){$s=$s.Substring(0,80)};if($s -match '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])($|\.)'){$s='_'+$s};return $s}
 function Desk(){ $d=[Environment]::GetFolderPath('DesktopDirectory');if(!$d){$d=Join-Path $env:USERPROFILE 'Desktop'};return $d }
-function Default-Settings(){[pscustomobject]@{title='반도체 인프라 기술서';target1=500;target2=300;targetMode='pages';outputFormat='HWPX';reduction=50;mode='축약 편집';tone='기존 원고 문체 분석';ending='기존 원고 유지';audience='현업 엔지니어';strength='핵심 내용 보존 우선';style='저자의 서술 방식과 전문성을 유지하고 반복 설명을 간결하게 통합합니다.';sample='';protected='';model='sonnet';chunkSize=6500;review=$true;autoTighten=$true;output=(Join-Path (Desk) 'AI 원고 편집 결과');autoResume=$true;allowReview=$false}}
+function Default-Settings(){[pscustomobject]@{title='반도체 인프라 기술서';target1=500;target2=300;targetMode='pages';outputFormat='HWPX';reduction=50;mode='축약 편집';tone='기존 원고 문체 분석';ending='기존 원고 유지';audience='현업 엔지니어';strength='핵심 내용 보존 우선';style='저자의 서술 방식과 전문성을 유지하고 반복 설명을 간결하게 통합합니다.';sample='';protected='';model='sonnet';chunkSize=6500;review=$true;autoTighten=$true;output=(Join-Path (Desk) 'AI 원고 편집 결과');autoResume=$true;allowReview=$false;useHancom=$false}}
 function Default-App(){[pscustomobject]@{claudePath='';updateFolder='';autoUpdate=$true;lastProject='';consent=$false}}
 $script:AppFile=Join-Path $script:Root 'app.json'
 function App-Config(){ $a=Read-Json $script:AppFile;if(!$a){$a=Default-App};return $a }
@@ -321,6 +321,8 @@ function Hx-CanonicalNode($node,$ctx,$buf,[bool]$definitionRoot=$false){
    'borderFillIDRef' {'borderFill'}
    'numberingIDRef' {'numbering'}
    'bulletIDRef' {'bullet'}
+   'outlineShapeIDRef' {'numbering'}
+   'memoShapeIDRef' {'memoPr'}
    default {''}
   }
   if($refKind){$v=Hx-Definition $ctx ($refKind+':'+$v)}
@@ -345,25 +347,28 @@ function Hx-CanonicalNode($node,$ctx,$buf,[bool]$definitionRoot=$false){
  }
  Hx-Token $buf 'end'
 }
+function Hx-Context($z,$header){
+ $ctx=@{defs=@{};memo=@{};active=@{};assets=@{}}
+ foreach($def in $header.SelectNodes("//*[local-name()='paraPr' or local-name()='charPr' or local-name()='style' or local-name()='tabPr' or local-name()='borderFill' or local-name()='numbering' or local-name()='bullet' or local-name()='memoPr']")){
+  if($def.HasAttribute('id')){$ctx.defs[$def.LocalName+':'+$def.GetAttribute('id')]=$def}
+ }
+ foreach($face in $header.SelectNodes("//*[local-name()='fontface']")){
+  foreach($font in $face.SelectNodes("./*[local-name()='font']")){$ctx.defs['font:'+ $face.GetAttribute('lang').ToLowerInvariant()+':'+$font.GetAttribute('id')]=$font}
+ }
+ $manifest=$z.GetEntry('Contents/content.hpf')
+ if($manifest){
+  $mx=Zip-Xml $manifest
+  foreach($item in $mx.SelectNodes("//*[local-name()='item']")){
+   $href=$item.GetAttribute('href')
+   if($href -match '^(?:BinData|bindata)/'){$entry=$z.GetEntry($href);if($entry){$ctx.assets[$item.GetAttribute('id')]=Zip-Hash $entry}}
+  }
+ }
+ return $ctx
+}
 function Hx-FormatProfile([string]$path){
  $z=Zip-Load $path
  try{
-  $header=Zip-Xml ($z.GetEntry('Contents/header.xml'))
-  $ctx=@{defs=@{};memo=@{};active=@{};assets=@{}}
-  foreach($def in $header.SelectNodes("//*[local-name()='paraPr' or local-name()='charPr' or local-name()='style' or local-name()='tabPr' or local-name()='borderFill' or local-name()='numbering' or local-name()='bullet']")){
-   if($def.HasAttribute('id')){$ctx.defs[$def.LocalName+':'+$def.GetAttribute('id')]=$def}
-  }
-  foreach($face in $header.SelectNodes("//*[local-name()='fontface']")){
-   foreach($font in $face.SelectNodes("./*[local-name()='font']")){$ctx.defs['font:'+ $face.GetAttribute('lang').ToLowerInvariant()+':'+$font.GetAttribute('id')]=$font}
-  }
-  $manifest=$z.GetEntry('Contents/content.hpf')
-  if($manifest){
-   $mx=Zip-Xml $manifest
-   foreach($item in $mx.SelectNodes("//*[local-name()='item']")){
-    $href=$item.GetAttribute('href')
-    if($href -match '^(?:BinData|bindata)/'){$entry=$z.GetEntry($href);if($entry){$ctx.assets[$item.GetAttribute('id')]=Zip-Hash $entry}}
-   }
-  }
+  $ctx=Hx-Context $z (Zip-Xml ($z.GetEntry('Contents/header.xml')))
   $rows=New-Object 'System.Collections.Generic.List[object]'
   foreach($entry in @($z.Entries|Where-Object {$_.FullName -match '^Contents/section\d+\.xml$'}|Sort-Object {[int]([regex]::Match($_.FullName,'\d+').Value)})){
    $xml=Zip-Xml $entry
@@ -503,11 +508,168 @@ function Hx-Convert([string]$source,[string]$dest,[string]$format){
 function Hx-Pages([string]$path){
  $h=$null;try{$h=Hwp-New;if($h.Open($path,'','')){return [int]$h.PageCount}}catch{}finally{Hwp-Close $h};return 0
 }
+# Page counts without Hancom Office. An unedited HWPX keeps the line layout that Hancom last saved,
+# so its page count can be read directly; for an edited text the same layout is used for an estimate.
+function Text-Width([string]$s){$w=0.0;foreach($c in $s.ToCharArray()){if([int]$c -ge 0x1100){$w+=1.0}else{$w+=0.5}};return $w}
+function Hx-LayoutPages([string]$source,$map=$null){
+ $z=Zip-Load $source
+ try{
+  $total=0
+  foreach($entry in @($z.Entries|Where-Object {$_.FullName -match '^Contents/section\d+\.xml$'}|Sort-Object {[int]([regex]::Match($_.FullName,'\d+').Value)})){
+   $root=(Zip-Xml $entry).DocumentElement;$pages=1;$prev=-1;$bottom=0;$saved=0.0;$ix=-1
+   foreach($p in $root.SelectNodes("./*[local-name()='p' and namespace-uri()='$script:Hp']")){
+    $ix++;$segs=@($p.SelectNodes("./*[local-name()='linesegarray']/*[local-name()='lineseg']"));if(!$segs.Count){return 0}
+    foreach($seg in $segs){$v=[int]$seg.GetAttribute('vertpos');if($v -lt $prev){$pages++};$prev=$v;$bottom=$v+[int]$seg.GetAttribute('vertsize')}
+    $id=$entry.FullName+':'+$ix
+    if($map -and $map.ContainsKey($id) -and $segs.Count -gt 1){
+     $old=Para-Text $p;$new=[string]$map[$id]
+     if($new -cne $old){
+      $start=[Math]::Min($old.Length,[int]$segs[$segs.Count-1].GetAttribute('textpos'))
+      $perLine=(Text-Width $old.Substring(0,$start))/($segs.Count-1)
+      if($perLine -gt 0){$lines=[Math]::Max(1,[Math]::Ceiling((Text-Width $new)/$perLine));$saved+=($segs.Count-$lines)*([int]$segs[0].GetAttribute('vertsize')+[int]$segs[0].GetAttribute('spacing'))}
+     }
+    }
+   }
+   if($saved){
+    $page=$root.SelectSingleNode(".//*[local-name()='pagePr']");if(!$page){return 0}
+    $m=$page.SelectSingleNode("./*[local-name()='margin']");if(!$m){return 0}
+    $height=[double]$page.GetAttribute('height');foreach($k in @('top','bottom','header','footer')){$height-=[double]$m.GetAttribute($k)}
+    if($height -le 0){return 0}
+    $pages=[Math]::Max(1,[int][Math]::Ceiling((($pages-1)*$height+$bottom-$saved)/$height))
+   }
+   $total+=$pages
+  }
+  return [int]$total
+ }finally{$z.Dispose()}
+}
+# Merge chapters without Hancom Office. Every chapter stays its own section; only document-local IDs
+# are renumbered. Definitions that resolve to the same formatting are shared.
+function Hx-Remap($node,$maps,[bool]$isDefinition=$false){
+ $stack=New-Object 'System.Collections.Generic.Stack[object]';$stack.Push($node)
+ while($stack.Count){
+  $e=$stack.Pop();$kind=$e.LocalName
+  foreach($at in @($e.Attributes)){
+   $k=$at.LocalName;$type=''
+   if($script:RefKinds.ContainsKey($k)){$type=$script:RefKinds[$k]}
+   elseif($kind -eq 'fontRef' -and $k -in @('hangul','latin','hanja','japanese','other','symbol','user')){$type='font:'+$k}
+   elseif($kind -eq 'heading' -and $k -eq 'idRef'){$h=$e.GetAttribute('type');if($h -in @('NUMBER','OUTLINE')){$type='numbering'}elseif($h -eq 'BULLET'){$type='bullet'}}
+   if($type -and $maps.ContainsKey($type+':'+$at.Value)){$at.Value=$maps[$type+':'+$at.Value]}
+  }
+  foreach($c in $e.ChildNodes){if($c.NodeType -eq [Xml.XmlNodeType]::Element){$stack.Push($c)}}
+ }
+}
+$script:RefKinds=@{paraPrIDRef='paraPr';charPrIDRef='charPr';styleIDRef='style';nextStyleIDRef='style';tabPrIDRef='tabPr';borderFillIDRef='borderFill';numberingIDRef='numbering';bulletIDRef='bullet';outlineShapeIDRef='numbering';memoShapeIDRef='memoPr';binaryItemIDRef='asset'}
+function Zip-Put($zip,[string]$name,$xml){
+ $entry=$zip.GetEntry($name);if($entry){$entry.Delete()}
+ $st=$zip.CreateEntry($name,[IO.Compression.CompressionLevel]::Optimal).Open()
+ try{$ws=New-Object Xml.XmlWriterSettings;$ws.Encoding=$script:Utf8;$ws.Indent=$false;$ws.NewLineHandling=[Xml.NewLineHandling]::None;$w=[Xml.XmlWriter]::Create($st,$ws);try{$xml.Save($w)}finally{$w.Dispose()}}finally{$st.Dispose()}
+}
+function Hx-NativeMerge($paths,[string]$dest){
+ $stage=$dest+'.'+[Guid]::NewGuid().ToString('N')+'.hwpx';[IO.File]::Copy($paths[0],$stage,$false)
+ $groups=[ordered]@{borderFill='borderFills';tabPr='tabProperties';memoPr='memoProperties';charPr='charProperties';numbering='numberings';bullet='bullets';paraPr='paraProperties';style='styles'}
+ try{
+  $z=$null
+  try{
+   Add-Type -AssemblyName System.IO.Compression;Add-Type -AssemblyName System.IO.Compression.FileSystem
+   $z=[IO.Compression.ZipFile]::Open($stage,[IO.Compression.ZipArchiveMode]::Update)
+   $header=Zip-Xml ($z.GetEntry('Contents/header.xml'));$opf=Zip-Xml ($z.GetEntry('Contents/content.hpf'))
+   $rdfEntry=$z.GetEntry('META-INF/container.rdf');$rdf=if($rdfEntry){Zip-Xml $rdfEntry}else{$null}
+   $refList=$header.SelectSingleNode("//*[local-name()='refList']");if(!$refList){throw '통합 문서 서식 목록 없음'}
+   $ctx=Hx-Context $z $header;$known=@{};$next=@{}
+   foreach($key in @($ctx.defs.Keys)){
+    $type=$key.Substring(0,$key.LastIndexOf(':'));$id=[int]$ctx.defs[$key].GetAttribute('id')
+    $digest=$type+'|'+(Hx-Definition $ctx $key);if(!$known.ContainsKey($digest) -or [int]$known[$digest] -gt $id){$known[$digest]=[string]$id}
+    if(!$next.ContainsKey($type) -or $next[$type] -le $id){$next[$type]=$id+1}
+   }
+   $manifest=$opf.SelectSingleNode("//*[local-name()='manifest']");$spine=$opf.SelectSingleNode("//*[local-name()='spine']")
+   $sections=@($z.Entries|Where-Object {$_.FullName -match '^Contents/section\d+\.xml$'}).Count;$images=0
+   foreach($it in $manifest.SelectNodes("./*[local-name()='item']")){if($it.GetAttribute('id') -match '^image(\d+)$'){$images=[Math]::Max($images,[int]$Matches[1])}}
+   for($i=1;$i -lt $paths.Count;$i++){
+    $src=Zip-Load $paths[$i]
+    try{
+     $sh=Zip-Xml ($src.GetEntry('Contents/header.xml'));$sc=Hx-Context $src $sh;$maps=@{}
+     foreach($e in @($src.Entries)){if($e.FullName -match '^Contents/(masterpage|header\d)' -or ($e.FullName -match '^(Chart|DocHistory|Scripts)/')){throw ('지원하지 않는 구성 포함: '+$e.FullName)}}
+     foreach($face in $sh.SelectNodes("//*[local-name()='fontface']")){
+      $lang=$face.GetAttribute('lang').ToLowerInvariant();$type='font:'+$lang
+      $target=@($header.SelectNodes("//*[local-name()='fontface']")|Where-Object {$_.GetAttribute('lang') -eq $face.GetAttribute('lang')})|Select-Object -First 1
+      if(!$target){throw '글꼴 목록 구조 불일치'}
+      foreach($font in $face.SelectNodes("./*[local-name()='font']")){
+       $id=$font.GetAttribute('id');$digest=$type+'|'+(Hx-Definition $sc ($type+':'+$id))
+       if(!$known.ContainsKey($digest)){$n=$header.ImportNode($font,$true);$newId=[string][int]$next[$type];$next[$type]=[int]$newId+1;$n.SetAttribute('id',$newId);$null=$target.AppendChild($n);$known[$digest]=$newId}
+       $maps[$type+':'+$id]=$known[$digest]
+      }
+      $target.SetAttribute('fontCnt',[string]$target.SelectNodes("./*[local-name()='font']").Count)
+     }
+     $pendingStyles=@()
+     foreach($type in $groups.Keys){
+      $defs=@($sh.SelectNodes("//*[local-name()='$($groups[$type])']/*[local-name()='$type']"));if(!$defs.Count){continue}
+      $box=$refList.SelectSingleNode("./*[local-name()='$($groups[$type])']")
+      if(!$box){
+       $box=$header.ImportNode($defs[0].ParentNode,$false)
+       $order=@('fontfaces','borderFills','charProperties','tabProperties','numberings','bullets','paraProperties','styles','memoProperties');$at=[array]::IndexOf($order,$groups[$type])
+       $before=@($refList.ChildNodes|Where-Object {[array]::IndexOf($order,$_.LocalName) -gt $at})|Select-Object -First 1
+       if($before){$null=$refList.InsertBefore($box,$before)}else{$null=$refList.AppendChild($box)}
+      }
+      foreach($def in $defs){
+       $id=$def.GetAttribute('id');$digest=$type+'|'+(Hx-Definition $sc ($type+':'+$id))
+       if(!$known.ContainsKey($digest)){
+        $newId=if($next.ContainsKey($type)){[string][int]$next[$type]}else{$id};$next[$type]=[int]$newId+1
+        $n=$header.ImportNode($def,$true);$n.SetAttribute('id',$newId);if($type -eq 'style'){$pendingStyles+=$n}else{Hx-Remap $n $maps $true}
+        $null=$box.AppendChild($n);$known[$digest]=$newId
+       }
+       $maps[$type+':'+$id]=$known[$digest]
+      }
+      $box.SetAttribute('itemCnt',[string]$box.SelectNodes("./*[local-name()='$type']").Count)
+     }
+     # Styles can point at styles that follow them, so their references are resolved last.
+     foreach($n in $pendingStyles){Hx-Remap $n $maps $true}
+     $sm=Zip-Xml ($src.GetEntry('Contents/content.hpf'))
+     foreach($it in $sm.SelectNodes("//*[local-name()='manifest']/*[local-name()='item']")){
+      $href=$it.GetAttribute('href');if($href -notmatch '^(?:BinData|bindata)/'){continue}
+      $data=$src.GetEntry($href);if(!$data){throw '그림 데이터 누락'}
+      $images++;$newId='image'+$images;$newHref='BinData/'+$newId+[IO.Path]::GetExtension($href);$maps['asset:'+$it.GetAttribute('id')]=$newId
+      $in=$data.Open();$out=$z.CreateEntry($newHref,[IO.Compression.CompressionLevel]::Optimal).Open();try{$in.CopyTo($out)}finally{$out.Dispose();$in.Dispose()}
+      $n=$opf.ImportNode($it,$true);$n.SetAttribute('id',$newId);$n.SetAttribute('href',$newHref)
+      $first=@($manifest.ChildNodes|Where-Object {$_.NodeType -eq [Xml.XmlNodeType]::Element -and $_.GetAttribute('id') -match '^section\d+$'})|Select-Object -First 1
+      $null=$manifest.InsertBefore($n,$first)
+     }
+     foreach($e in @($src.Entries|Where-Object {$_.FullName -match '^Contents/section\d+\.xml$'}|Sort-Object {[int]([regex]::Match($_.FullName,'\d+').Value)})){
+      $xml=Zip-Xml $e;Hx-Remap $xml.DocumentElement $maps;$sid='section'+$sections;$part='Contents/'+$sid+'.xml';Zip-Put $z $part $xml
+      $last=@($manifest.ChildNodes|Where-Object {$_.NodeType -eq [Xml.XmlNodeType]::Element -and $_.GetAttribute('id') -match '^section\d+$'})|Select-Object -Last 1
+      $n=$last.CloneNode($true);$n.SetAttribute('id',$sid);$n.SetAttribute('href',$part);$null=$manifest.InsertAfter($n,$last)
+      $last=@($spine.ChildNodes|Where-Object {$_.NodeType -eq [Xml.XmlNodeType]::Element -and $_.GetAttribute('idref') -match '^section\d+$'})|Select-Object -Last 1
+      $n=$last.CloneNode($true);$n.SetAttribute('idref',$sid);$null=$spine.InsertAfter($n,$last)
+      if($rdf){
+       $model=@($rdf.DocumentElement.ChildNodes|Where-Object {$_.NodeType -eq [Xml.XmlNodeType]::Element -and $_.OuterXml -match 'Contents/section0\.xml'})
+       foreach($d in $model){
+        $n=$d.CloneNode($true)
+        foreach($q in @($n)+@($n.SelectNodes('.//*'))){foreach($qa in @($q.Attributes)){if($qa.Value -eq 'Contents/section0.xml'){$qa.Value=$part}}}
+        $null=$rdf.DocumentElement.AppendChild($n)
+       }
+      }
+      $sections++
+     }
+    }finally{$src.Dispose()}
+   }
+   $header.DocumentElement.SetAttribute('secCnt',[string]$sections)
+   Zip-Put $z 'Contents/header.xml' $header;Zip-Put $z 'Contents/content.hpf' $opf;if($rdf){Zip-Put $z 'META-INF/container.rdf' $rdf}
+  }finally{if($z){$z.Dispose()}}
+  Hx-RequireMergedFormat $paths $stage
+  Hx-RequireMergedContent $paths $stage
+  if(Test-Path -LiteralPath $dest){[IO.File]::Replace($stage,$dest,[NullString]::Value)}else{[IO.File]::Move($stage,$dest)}
+ }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Force}}
+}
 function Hx-SameContent($a,$b){
  if(($a.text -replace '\s','') -cne ($b.text -replace '\s','') -or ($a.headings -join "`n") -cne ($b.headings -join "`n")){return $false}
  if(($a.nested -replace '\s','') -cne ($b.nested -replace '\s','') -or ($a.equations -replace '\s','') -cne ($b.equations -replace '\s','')){return $false}
  foreach($k in $a.objects.Keys){if($a.objects[$k] -ne $b.objects[$k]){return $false}}
  return $true
+}
+function Hx-RequireMergedContent($paths,[string]$dest){
+ $refNested=New-Object 'System.Collections.Generic.List[string]';$refEquations=New-Object 'System.Collections.Generic.List[string]';$refText=New-Object 'System.Collections.Generic.List[string]';$refHeads=New-Object 'System.Collections.Generic.List[string]';$counts=@{tbl=0;pic=0;equation=0}
+ foreach($path in $paths){$q=Hx-Scan $path;$refText.Add($q.text);$refNested.Add($q.nested);$refEquations.Add($q.equations);foreach($head in $q.headings){$refHeads.Add($head)};foreach($k in @('tbl','pic','equation')){$counts[$k]+=$q.objects[$k]}}
+ $ref=[pscustomobject]@{text=($refText -join "`n");headings=$refHeads.ToArray();objects=$counts;nested=($refNested -join "`n");equations=($refEquations -join "`n")};$merged=Hx-Scan $dest
+ if(!(Hx-SameContent $ref $merged)){throw '권별 통합 후 원문 순서/목차/개체 대조 불일치'}
 }
 function Hx-Merge($paths,[string]$dest){
  # Hancom handles style/resource IDs; never concatenate section XML blindly.
@@ -524,10 +686,7 @@ function Hx-Merge($paths,[string]$dest){
   if(Test-Path -LiteralPath $dest){Remove-Item -LiteralPath $dest -Force}
   if(!$h.SaveAs($dest,'HWPX','')){throw '통합 저장 실패'}
  }finally{Hwp-Close $h}
- $refNested=New-Object 'System.Collections.Generic.List[string]';$refEquations=New-Object 'System.Collections.Generic.List[string]';$refText=New-Object 'System.Collections.Generic.List[string]';$refHeads=New-Object 'System.Collections.Generic.List[string]';$counts=@{tbl=0;pic=0;equation=0}
- foreach($path in $paths){$q=Hx-Scan $path;$refText.Add($q.text);$refNested.Add($q.nested);$refEquations.Add($q.equations);foreach($head in $q.headings){$refHeads.Add($head)};foreach($k in @('tbl','pic','equation')){$counts[$k]+=$q.objects[$k]}}
- $ref=[pscustomobject]@{text=($refText -join "`n");headings=$refHeads.ToArray();objects=$counts;nested=($refNested -join "`n");equations=($refEquations -join "`n")};$merged=Hx-Scan $dest
- if(!(Hx-SameContent $ref $merged)){throw '권별 통합 후 원문 순서/목차/개체 대조 불일치'}
+ Hx-RequireMergedContent $paths $dest
  Hx-RequireMergedFormat $paths $dest
 }
 function Run-StructuredWorker([string]$dir,[bool]$preview=$false){
@@ -536,6 +695,7 @@ function Run-StructuredWorker([string]$dir,[bool]$preview=$false){
  try{
   $p=Read-Json (Project-File $dir);$s=$p.settings;$app=App-Config
   if(!$s.outputFormat){$s|Add-Member -NotePropertyName outputFormat -NotePropertyValue 'HWPX' -Force}
+  $useHancom=[bool]$s.useHancom
   $files=@($p.files|Where-Object {!$_.excluded});if(!$files.Count){throw '편집 대상 파일이 없습니다.'}
   $projectKey=ConvertTo-Json -InputObject $p -Depth 30 -Compress
   $gen=(Hash-Text ('hx-v1.2.2|'+$projectKey)).Substring(0,20)
@@ -547,7 +707,9 @@ function Run-StructuredWorker([string]$dir,[bool]$preview=$false){
   $state=[pscustomobject]@{status='준비 중';detail='파일 확인';pid=$PID;updated='';run=$run;output=$output;done=0;total=0;filesDone=0;filesTotal=$files.Count;errorCount=0;retries=$retries;retryAt='';preview=$preview;report='';fileResults=@()}
   Worker-State $dir $state '준비 중' 'Claude와 HWPX 구조 확인'
   $null=Resolve-Claude $app;if(!$app.consent){throw 'Claude 원고 전송 동의가 필요합니다.'}
-  $report=New-Object 'System.Collections.Generic.List[string]';$report.Add('편집 보고서 / '+$s.title+' / '+$script:Version);$report.Add('목차 및 서식 보존 우선. 실제 쪽수는 한글 자동화 가능 시 측정. 원본 미변경. 출판 전 저자 검수 필요.')
+  $report=New-Object 'System.Collections.Generic.List[string]';$report.Add('편집 보고서 / '+$s.title+' / '+$script:Version);$report.Add('목차 및 서식 보존 우선. 원본 미변경. 출판 전 저자 검수 필요.')
+  if($useHancom){$report.Add('한글 사용: 쪽수 측정, 결과 재열기, 권별 통합에 한글을 사용했습니다.')}else{$report.Add('무인 자동 편집: 한글을 실행하지 않았습니다. 원본 쪽수는 문서에 저장된 줄 배치로 계산하고, 편집본 쪽수는 추정값이라 실제와 다를 수 있습니다. 한글에서 열어 최종 쪽수를 확인하세요.')
+   if($s.outputFormat -ne 'HWPX'){$report.Add('HWP 변환에는 한글이 필요하므로 HWPX로 저장합니다.');$s.outputFormat='HWPX'}}
   $report.Add('편집된 문서의 선택적 줄 배치 캐시를 제거하여 한글에서 다시 계산하도록 합니다. 문단 속성과 글자/스타일 정의는 보존합니다. HWPX 미리보기 이미지/텍스트는 원본 캐시일 수 있습니다. 한글에서 열어 저장하면 갱신됩니다.')
   $items=New-Object 'System.Collections.Generic.List[object]';$n=0
   foreach($f in $files){
@@ -557,8 +719,8 @@ function Run-StructuredWorker([string]$dir,[bool]$preview=$false){
    try{
     if((Get-FileHash -Algorithm SHA256 -LiteralPath $f.path).Hash -ne $f.hash){throw '등록 원본 해시 불일치'}
     $source=$f.path
-    if([IO.Path]::GetExtension($source) -ne '.hwpx'){$source=Join-Path $fd 'source.hwpx';if(!(Test-Path -LiteralPath $source)){$null=Hx-Convert $f.path $source 'HWPX'}}
-    $a=Hx-Scan $source;$pages=Hx-Pages $source
+    if([IO.Path]::GetExtension($source) -ne '.hwpx'){if(!$useHancom){throw 'HWP 원고는 한글이 필요합니다. HWPX로 저장해 등록하거나 편집 설정에서 한글 사용을 켜세요.'};$source=Join-Path $fd 'source.hwpx';if(!(Test-Path -LiteralPath $source)){$null=Hx-Convert $f.path $source 'HWPX'}}
+    $a=Hx-Scan $source;$pages=if($useHancom){Hx-Pages $source}else{Hx-LayoutPages $source}
     $batches=@(Hx-Batches $a.rows ([int]$s.chunkSize))
     Save-Text (Join-Path $fd 'source.txt') $a.text
     Save-Json (Join-Path $fd 'chunks.json') @($batches|ForEach-Object {(@($_.rows|ForEach-Object {$_.text}) -join "`n")})
@@ -610,8 +772,8 @@ function Run-StructuredWorker([string]$dir,[bool]$preview=$false){
    try{
     Worker-State $dir $state 'HWP 저장 중' ($f.name+' HWPX 원본 구조 검증')
     $hx=Join-Path $it.dir 'output.hwpx';$wr=Hx-Write $it.source $hx $map $s
-    $outPages=Hx-Pages $hx
-    if($it.pages -gt 0 -and $outPages -le 0){throw '원본은 열렸으나 편집본 한글 재열기 실패: 내부 파일 보관, 결과 공개 중단'}
+    $outPages=if($useHancom){Hx-Pages $hx}else{Hx-LayoutPages $it.source $map}
+    if($useHancom -and $it.pages -gt 0 -and $outPages -le 0){throw '원본은 열렸으나 편집본 한글 재열기 실패: 내부 파일 보관, 결과 공개 중단'}
     $target=if($it.pages){[Math]::Max(1,[int]($it.pages*$ratio))}else{0}
     if($s.autoTighten -and $s.mode -eq '축약 편집' -and $target -gt 0 -and $outPages -gt [Math]::Ceiling($target*1.1) -and $count){
      $tightMap=@{};$factor=[Math]::Max(0.2,$er*[Math]::Max(0.65,[double]$target/$outPages))
@@ -622,7 +784,7 @@ function Run-StructuredWorker([string]$dir,[bool]$preview=$false){
       if(!$r){$r=Hx-Edit @($batches[$i].rows) $s $app $factor $run (Mini ($s.sample+"`n"+$it.example+"`n"+$styleProfile) 8500);Save-Json $cp $r}
       foreach($entry in @($r.items)){$former=$map[[string]$entry.id];$tightMap[[string]$entry.id]=if(!$r.fallback -and (CharCount $entry.text) -lt (CharCount $former)){$entry.text}else{$former}}
      }
-     $tx=Join-Path $it.dir 'tight.hwpx';$tw=Hx-Write $it.source $tx $tightMap $s;$tp=Hx-Pages $tx
+     $tx=Join-Path $it.dir 'tight.hwpx';$tw=Hx-Write $it.source $tx $tightMap $s;$tp=if($useHancom){Hx-Pages $tx}else{Hx-LayoutPages $it.source $tightMap}
      if($tp -gt 0 -and $tp -lt $outPages){[IO.File]::Copy($tx,$hx,$true);$wr=$tw;$outPages=$tp}
     }
     Save-Text (Join-Path $it.dir 'edited.txt') $wr.text
@@ -654,7 +816,7 @@ function Run-StructuredWorker([string]$dir,[bool]$preview=$false){
    try{
     Worker-State $dir $state '권별 통합 중' ('제'+$vol+'권 구조 검증')
     $merged=Join-Path $run ('volume'+$vol+'.hwpx')
-    if($paths.Count -eq 1){[IO.File]::Copy($paths[0],$merged,$true)}else{Hx-Merge $paths $merged}
+    if($paths.Count -eq 1){[IO.File]::Copy($paths[0],$merged,$true)}elseif($useHancom){Hx-Merge $paths $merged}else{Hx-NativeMerge $paths $merged}
     $vdir=Join-Path $output ('제'+$vol+'권');$base='제'+$vol+'권_최종통합본'
     if($s.outputFormat -ne 'HWP'){Save-Result $merged (Join-Path $vdir ($base+'.hwpx')) $history}
     if($s.outputFormat -in @('HWP','BOTH')){
@@ -886,7 +1048,7 @@ $r=Row $pg2;$sampleLoad=Button '문체 예문 TXT 불러오기' 225;Add-C $r @((
 $sample=TextBox 990 80 $true;$pg2.Controls.Add($sample)
 $pg2.Controls.Add((Label '반드시 보존할 용어·표현 (한 줄에 하나, 선택)' 12 $true));$protected=TextBox 990 62 $true;$pg2.Controls.Add($protected)
 $r=Row $pg2;$review=Check 'AI 독립 재검토';$tighten=Check '실제 쪽수 초과 시 추가 축약';$resume=Check '앱 실행 중 자동 재시도 / 재개';Add-C $r @($review,$tighten,$resume)
-$r=Row $pg2;$format=Combo @('HWPX (기본)','HWP','HWPX + HWP') 185;Add-C $r @((Label '결과 형식'),$format,(Label '목차 번호·기호·표·그림·수식 자동 보호' 10 $true))
+$r=Row $pg2;$format=Combo @('HWPX (기본)','HWP','HWPX + HWP') 185;$hancom=Check '한글로 쪽수 확인·통합 (파일마다 접근 허용 창이 뜹니다)' $false;Add-C $r @((Label '결과 형식'),$format,$hancom,(Label '목차 번호·기호·표·그림·수식 자동 보호' 10 $true))
 $r=Row $pg2;$outBox=TextBox 670;$outPick=Button '저장 위치 변경' 135;Add-C $r @((Label '결과 폴더'),$outBox,$outPick)
 $r=Row $pg2;$saveSettings=Button '편집 설정 저장' 150 $true;$saveProfile=Button '기본 문체 저장' 150;$loadProfile=Button '기본 문체 불러오기' 170;Add-C $r @($saveSettings,$saveProfile,$loadProfile)
 $pg2.Controls.Add((Label '기본값은 기술 내용 보존 우선입니다. 목표 분량과 충돌하면 검토 필요로 표시됩니다.' 10))
@@ -927,13 +1089,13 @@ function Project-ListRefresh{
 function Load-SettingsUI{
  $s=$script:project.settings;$format.SelectedIndex=if($s.outputFormat -eq 'HWP'){1}elseif($s.outputFormat -eq 'BOTH'){2}else{0};$titleBox.Text=$s.title;$targetMode.SelectedIndex=if($s.targetMode -eq 'pages'){0}else{1};$target1.Value=[decimal]$s.target1;$target2.Value=[decimal]$s.target2;$reduction.Value=[decimal]$s.reduction
  foreach($pair in @(@($editMode,$s.mode),@($tone,$s.tone),@($ending,$s.ending),@($audience,$s.audience),@($strength,$s.strength),@($model,$s.model))){if($pair[0].Items.Contains([string]$pair[1])){$pair[0].SelectedItem=[string]$pair[1]}}
- $chunks.Value=[decimal]$s.chunkSize;$style.Text=$s.style;$sample.Text=$s.sample;$protected.Text=$s.protected;$review.Checked=$s.review;$tighten.Checked=$s.autoTighten;$resume.Checked=$s.autoResume;$outBox.Text=$s.output
+ $chunks.Value=[decimal]$s.chunkSize;$style.Text=$s.style;$sample.Text=$s.sample;$protected.Text=$s.protected;$review.Checked=$s.review;$tighten.Checked=$s.autoTighten;$resume.Checked=$s.autoResume;$hancom.Checked=[bool]$s.useHancom;$outBox.Text=$s.output
 }
 function Save-ProjectUI{
  if(!$script:project){throw '프로젝트를 먼저 만드세요.'}
  if((Worker-Active $script:projectDir) -or ((Get-Date)-$script:launchAt).TotalSeconds -lt 8){throw '편집이 진행 중입니다. 일시정지 후 설정을 변경하세요.'}
  $s=$script:project.settings;if(!$titleBox.Text.Trim()){throw '책 제목을 입력하세요.'};$s.title=$titleBox.Text.Trim()
- $fmt=@('HWPX','HWP','BOTH')[$format.SelectedIndex];$s|Add-Member -NotePropertyName outputFormat -NotePropertyValue $fmt -Force
+ $s|Add-Member -NotePropertyName useHancom -NotePropertyValue $hancom.Checked -Force;$fmt=@('HWPX','HWP','BOTH')[$format.SelectedIndex];if($fmt -ne 'HWPX' -and !$hancom.Checked){throw 'HWP로 저장하려면 한글이 필요합니다. 결과 형식을 HWPX로 바꾸거나 한글 사용을 켜세요.'};$s|Add-Member -NotePropertyName outputFormat -NotePropertyValue $fmt -Force
  $s.targetMode=if($targetMode.SelectedIndex -eq 0){'pages'}else{'percent'}
  $s.target1=[int]$target1.Value;$s.target2=[int]$target2.Value;$s.reduction=[int]$reduction.Value;$s.mode=[string]$editMode.SelectedItem;$s.tone=[string]$tone.SelectedItem;$s.ending=[string]$ending.SelectedItem;$s.audience=[string]$audience.SelectedItem;$s.strength=[string]$strength.SelectedItem;$s.model=[string]$model.SelectedItem;$s.chunkSize=[int]$chunks.Value;$s.style=$style.Text;$s.sample=$sample.Text;$s.protected=$protected.Text;$s.review=$review.Checked;$s.autoTighten=$tighten.Checked;$s.autoResume=$resume.Checked
  if(!$outBox.Text.Trim()){throw '결과 저장 폴더를 지정하세요.'};$s.output=[IO.Path]::GetFullPath($outBox.Text.Trim())
@@ -1003,7 +1165,7 @@ function Refresh-Progress{
  $st=Read-Json (State-File $script:projectDir);$active=Worker-Active $script:projectDir
  $starting=((Get-Date)-$script:launchAt).TotalSeconds -lt 8
  $busy=$active -or $starting
- foreach($c in @($newBtn,$loadBtn,$addFiles,$addDir,$reorderUp,$reorderDn,$remove,$toggle,$applyFile,$moveVol,$saveSettings,$saveProfile,$loadProfile,$format,$titleSave,$startBtn,$previewBtn,$retryBtn)){$c.Enabled=!$busy}
+ foreach($c in @($newBtn,$loadBtn,$addFiles,$addDir,$reorderUp,$reorderDn,$remove,$toggle,$applyFile,$moveVol,$saveSettings,$saveProfile,$loadProfile,$format,$hancom,$titleSave,$startBtn,$previewBtn,$retryBtn)){$c.Enabled=!$busy}
  $pauseBtn.Enabled=$busy
  if(!$st){$statusLabel.Text='대기';$detailLabel.Text='';$bar.Value=0;$progressLabel.Text='아직 작업하지 않았습니다.';$resultList.Items.Clear();return}
  $statusLabel.Text=[string]$st.status;$detailLabel.Text=Mini ([string]$st.detail) 145
